@@ -1,0 +1,2746 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07100d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ASCII SUPER CAR — FPV · BUILD 7.1</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg-top: #10251a;
+  --bg-bot: #050907;
+  --panel-bg: #0a140e;
+  --border: #254d32;
+  --text: #a6ffb5;
+  --text-bright: #d4ffda;
+  --muted: #71977a;
+  --accent: #70ff8a;
+  --warn: #ffe08a;
+  --danger: #ff6666;
+  --ghost: #c77dff;
+  --nos: #38e8ff;
+}
+body.night {
+  --bg-top: #091322;
+  --bg-bot: #03050a;
+  --panel-bg: #080f18;
+  --border: #213c59;
+  --text: #8ce4ff;
+  --text-bright: #d6f6ff;
+  --muted: #6889a6;
+  --accent: #52d1ff;
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html, body {
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  padding: 10px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at top, var(--bg-top), var(--bg-bot) 70%);
+  color: var(--text);
+  font: 14px ui-monospace, Consolas, "Courier New", monospace;
+  transition: background .3s ease, color .3s ease;
+}
+.app {
+  width: min(1080px, 100%);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #07100bf5;
+  box-shadow: 0 18px 70px #000b;
+  overflow: hidden;
+}
+body.night .app { background: #050a11f5; }
+.top, .foot {
+  padding: 10px 16px;
+  background: #0c1911;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+body.night .top, body.night .foot { background: #08121e; }
+.top { border-bottom: 1px solid var(--border); transition: background .15s; }
+.top.police-red { background: linear-gradient(90deg, #420e14, #0c1911 55%, #0c1911); }
+.top.police-blue { background: linear-gradient(90deg, #0c1911, #0c1911 45%, #0e2447); }
+.brand { font-weight: 900; letter-spacing: .14em; color: var(--text-bright); }
+.brand small { display: block; font-size: 9px; color: var(--muted); letter-spacing: .18em; margin-top: 3px; }
+.status, .unit { font-size: 10px; color: var(--muted); }
+.pip {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-right: 7px;
+  box-shadow: 0 0 8px var(--accent);
+}
+.content { padding: 13px; }
+.cockpit {
+  position: relative;
+  background: #020604;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  overflow: hidden;
+  transition: border-color .15s, box-shadow .15s;
+}
+body.night .cockpit { background: #020409; }
+.cockpit.redline {
+  border-color: var(--danger);
+  box-shadow: inset 0 0 24px #ff444433, 0 0 16px #ff444422;
+}
+.cockpit.offroad { border-color: var(--warn); }
+.cockpit.nos-on {
+  border-color: var(--nos);
+  box-shadow: inset 0 0 28px #38e8ff33, 0 0 18px #38e8ff28;
+}
+.cockpit.ghost {
+  border-color: var(--ghost);
+  box-shadow: inset 0 0 26px #c77dff33, 0 0 18px #c77dff28;
+}
+.cockpit.police-flash-r { border-color: #ff4757; box-shadow: inset 0 0 20px #ff475733; }
+.cockpit.police-flash-b { border-color: #3b82f6; box-shadow: inset 0 0 20px #3b82f633; }
+.cockpit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 3px);
+  opacity: .5;
+}
+.scenehead {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 9px;
+  letter-spacing: .13em;
+  color: var(--muted);
+}
+.badges { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+.badge {
+  display: none;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-weight: 900;
+  font-size: 9px;
+  letter-spacing: .09em;
+}
+.badge.on { display: inline-block; }
+.shift-badge { background: #ff4d4d28; color: #ff7a7a; border: 1px solid #ff5555; }
+.ghost-badge { background: #c77dff28; color: #e2b8ff; border: 1px solid var(--ghost); }
+.nos-badge { background: #38e8ff28; color: #9cf4ff; border: 1px solid var(--nos); }
+.police-badge { background: #ff3b3b30; color: #ff9c9c; border: 1px solid #ff4757; }
+.fuel-badge { background: #ffb83028; color: #ffd47a; border: 1px solid #ffb830; }
+.cold-badge { background: #38b6ff28; color: #9ee0ff; border: 1px solid #38b6ff; }
+
+/* === TOP INSTRUMENT CLUSTER === */
+.cluster {
+  display: grid;
+  grid-template-columns: 1fr 1.65fr 1fr;
+  gap: 8px;
+  padding: 8px 10px;
+  background: linear-gradient(180deg, #07120c 0%, #030805 100%);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  z-index: 2;
+}
+body.night .cluster { background: linear-gradient(180deg, #060e18 0%, #02050a 100%); }
+.cluster-box {
+  background: #060e09;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+body.night .cluster-box { background: #050b13; }
+.cluster-title {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 8px;
+  letter-spacing: .14em;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+/* Pedals */
+.pedal-rack {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  width: 100%;
+  flex: 1;
+  align-items: end;
+}
+.pedal-col { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.pedal-housing {
+  position: relative;
+  width: 100%;
+  max-width: 48px;
+  height: 76px;
+  background: #020503;
+  border: 1px solid #1d3a27;
+  border-radius: 5px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  perspective: 160px;
+}
+body.night .pedal-housing { background: #020509; border-color: #1a3147; }
+.pedal-fill {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 0%;
+  opacity: .26;
+  transition: height .04s linear;
+  pointer-events: none;
+}
+.pedal-col.clutch .pedal-fill { background: #38e8ff; }
+.pedal-col.brake  .pedal-fill { background: #ff5252; }
+.pedal-col.gas    .pedal-fill { background: #56f078; }
+.pedal-pad {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 54px;
+  border-radius: 4px;
+  border: 1px solid #355c42;
+  background: repeating-linear-gradient(0deg, #18291e 0 4px, #0e1912 4px 7px);
+  box-shadow: inset 0 1px 0 #ffffff1a, 0 4px 6px #000a;
+  transform-origin: top center;
+  transition: transform .04s linear, border-color .06s, box-shadow .06s;
+}
+body.night .pedal-pad {
+  border-color: #2e4f6e;
+  background: repeating-linear-gradient(0deg, #132233 0 4px, #0b1521 4px 7px);
+}
+.pedal-col.gas .pedal-pad { height: 64px; }
+.pedal-col.clutch.pressed .pedal-pad { border-color: #38e8ff; box-shadow: 0 0 10px #38e8ff66; }
+.pedal-col.brake.pressed  .pedal-pad { border-color: #ff5c5c; box-shadow: 0 0 10px #ff5c5c66; }
+.pedal-col.gas.pressed    .pedal-pad { border-color: #70ff8a; box-shadow: 0 0 10px #70ff8a66; }
+.pedal-col.disabled { opacity: .32; }
+.pedal-lbl { font-size: 8px; font-weight: 900; letter-spacing: .1em; color: var(--muted); }
+.pedal-col.clutch.pressed .pedal-lbl { color: #7ef2ff; }
+.pedal-col.brake.pressed  .pedal-lbl { color: #ff8a8a; }
+.pedal-col.gas.pressed    .pedal-lbl { color: #8aff9f; }
+
+/* Analog Gauges */
+.gauges-box { padding: 4px 6px; justify-content: center; }
+.gauges-row { display: flex; justify-content: center; align-items: center; gap: 10px; width: 100%; }
+.analog-dial { width: 112px; height: 112px; display: block; overflow: visible; }
+.dial-bezel { fill: #040a06; stroke: var(--border); stroke-width: 2.2; }
+body.night .dial-bezel { fill: #03070e; }
+.dial-face { fill: #07120b; stroke: #1a3724; stroke-width: 1; }
+body.night .dial-face { fill: #060d17; stroke: #1a324a; }
+.dial-tick { stroke: var(--muted); stroke-linecap: round; }
+.dial-tick-major { stroke: var(--text-bright); stroke-linecap: round; }
+.dial-tick-red { stroke: #ff5555; stroke-linecap: round; }
+.dial-num {
+  fill: var(--text); font-size: 7.4px; font-weight: 700;
+  text-anchor: middle; dominant-baseline: middle;
+  font-family: ui-monospace, Consolas, monospace;
+}
+.dial-num-red { fill: #ff7a7a; }
+.dial-sub {
+  fill: var(--muted); font-size: 6.4px; letter-spacing: .12em;
+  text-anchor: middle; font-family: ui-monospace, Consolas, monospace;
+}
+.dial-needle {
+  stroke: #ff5e4d; stroke-width: 2.4; stroke-linecap: round;
+  filter: drop-shadow(0 0 3px #ff5e4d99);
+}
+.dial-needle-tail { stroke: #ff5e4d; stroke-width: 3; stroke-linecap: round; }
+.dial-hub { fill: #1b2f22; stroke: var(--text-bright); stroke-width: 1.4; }
+body.night .dial-hub { fill: #162a3d; }
+
+/* H-Pattern Shifter */
+.shifter-svg { width: 100%; max-width: 152px; height: 92px; display: block; cursor: pointer; }
+.gate-slot { stroke: #1b3624; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+body.night .gate-slot { stroke: #172d44; }
+.gate-slot-inner { stroke: #020604; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.gate-node { fill: #0b1910; stroke: #2c5539; stroke-width: 1.2; transition: fill .12s, stroke .12s; }
+body.night .gate-node { fill: #09131f; stroke: #274868; }
+.gate-node.active { fill: #246336; stroke: #9effad; }
+body.night .gate-node.active { fill: #1f5382; stroke: #99e2ff; }
+.gate-node.rev-active { fill: #662020; stroke: #ff8c8c; }
+.gate-txt {
+  fill: var(--muted); font-size: 9.5px; font-weight: 900;
+  text-anchor: middle; dominant-baseline: middle; pointer-events: none;
+  font-family: ui-monospace, Consolas, monospace;
+}
+.gate-txt.active { fill: #ffffff; }
+.shifter-knob-shadow { fill: #00000099; }
+.shifter-knob {
+  fill: url(#knobGrad); stroke: var(--text-bright); stroke-width: 1.5;
+  filter: drop-shadow(0 0 5px var(--accent));
+}
+.shifter-knob-txt {
+  fill: #041008; font-size: 8.5px; font-weight: 900;
+  text-anchor: middle; dominant-baseline: middle; pointer-events: none;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+#scene {
+  margin: 0;
+  padding: 8px 2px 6px;
+  min-height: 300px;
+  white-space: pre;
+  overflow: hidden;
+  text-align: center;
+  font-size: clamp(5px, 1.28vw, 11px);
+  line-height: 1.13;
+  color: var(--text);
+  text-shadow: 0 0 8px currentColor;
+  user-select: none;
+}
+.cockpit.ghost #scene { color: #ddb4ff; text-shadow: 0 0 10px #c77dff88; }
+.cockpit.nos-on #scene { color: #a8f7ff; text-shadow: 0 0 11px #38e8ff88; }
+
+/* === START MENU MODAL & 2D GARAGE PREVIEW === */
+.overlay {
+  position: absolute;
+  inset: 30px 0 0;
+  background: #020805f0;
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  text-align: center;
+  z-index: 4;
+  overflow-y: auto;
+}
+body.night .overlay { background: #02050bf0; }
+.overlay.hidden { display: none; }
+.modal {
+  width: min(680px, 100%);
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-bg);
+  box-shadow: 0 12px 40px #000c;
+}
+.modal h2 { margin: 0 0 4px; color: var(--text-bright); letter-spacing: .12em; font-size: 15px; }
+.modal p { font-size: 10.5px; line-height: 1.45; color: var(--text); opacity: .9; margin: 0 0 9px; }
+
+.preview-stage {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.preview-card {
+  background: #030906;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+body.night .preview-card { background: #03070e; }
+.preview-head {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  font-size: 8px;
+  letter-spacing: .13em;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+.preview-svg {
+  width: 100%;
+  height: 76px;
+  display: block;
+}
+.preview-meta {
+  font-size: 8.5px;
+  color: var(--text-bright);
+  margin-top: 3px;
+  letter-spacing: .04em;
+}
+@keyframes pistonPulse {
+  0%, 100% { opacity: .45; }
+  50% { opacity: 1; }
+}
+.cyl-a { animation: pistonPulse .48s infinite; }
+.cyl-b { animation: pistonPulse .48s .24s infinite; }
+
+.pick-label {
+  font-size: 8.5px;
+  letter-spacing: .16em;
+  color: var(--muted);
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  text-align: left;
+}
+.car-pick {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.engine-pick {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.mode-pick {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.car-pick button, .engine-pick button, .mode-pick button {
+  font-size: 9.5px;
+  padding: 6px 4px;
+  line-height: 1.25;
+}
+.car-pick button small, .engine-pick button small {
+  display: block;
+  font-size: 7.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.mode-pick button { flex: 1; }
+.mode-pick button.selected, .car-pick button.selected, .engine-pick button.selected {
+  background: #2b693b;
+  border-color: #a0f2a9;
+  color: #fff;
+  font-weight: bold;
+}
+.car-pick button.selected small, .engine-pick button.selected small { color: #d8ffe0; }
+body.night .mode-pick button.selected,
+body.night .car-pick button.selected,
+body.night .engine-pick button.selected {
+  background: #235a8c;
+  border-color: #9ce1ff;
+}
+
+button {
+  font: inherit;
+  color: var(--text-bright);
+  background: #10291a;
+  border: 1px solid #467e53;
+  border-radius: 5px;
+  padding: 8px 12px;
+  cursor: pointer;
+  user-select: none;
+  transition: background .12s, border-color .12s;
+}
+body.night button { background: #0e2033; border-color: #3a6894; }
+button:hover { background: #1a4327; }
+body.night button:hover { background: #173452; }
+button:active, .active { background: #235c34 !important; }
+body.night button:active, body.night .active { background: #214e7a !important; }
+button:disabled { opacity: .4; cursor: not-allowed; }
+.primary {
+  background: #1b542c;
+  border-color: #75c783;
+  font-weight: bold;
+  padding: 9px 26px;
+}
+body.night .primary { background: #17446e; border-color: #6cc5ff; }
+.hud {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+  margin-top: 9px;
+}
+.panel {
+  min-width: 0;
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 9px;
+}
+.label { font-size: 8.5px; color: var(--muted); letter-spacing: .13em; }
+.value {
+  font-size: clamp(16px, 2.5vw, 25px);
+  font-weight: 900;
+  color: var(--text-bright);
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.bar { height: 5px; background: #1a2a1e; border-radius: 8px; margin-top: 6px; overflow: hidden; }
+body.night .bar { background: #122130; }
+.bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #56c96b, #d4f56b, #ff6b55);
+  transition: width .05s linear;
+}
+.bar.nos-bar i { background: linear-gradient(90deg, #1aa3ff, #38e8ff, #c0fbff); }
+.bar.fuel-bar i { background: linear-gradient(90deg, #ff4f4f, #f5b942, #56c96b); }
+.smallval { font-size: 15px; font-weight: bold; color: var(--text-bright); margin: 3px 0; font-variant-numeric: tabular-nums; }
+.gearbox {
+  margin-top: 8px;
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 11px;
+}
+.gearrow { display: flex; gap: 5px; margin-top: 6px; }
+.gear-btn { flex: 1; padding: 6px 2px; font-weight: bold; font-size: 12px; }
+.gear-btn.selected { background: #2b693b; border-color: #a0f2a9; color: #fff; }
+body.night .gear-btn.selected { background: #235a8c; border-color: #9ce1ff; color: #fff; }
+.gear-btn.reverse { color: #ffc0a7; }
+.message {
+  min-height: 26px;
+  padding: 7px 4px 2px;
+  text-align: center;
+  color: var(--warn);
+  font-size: 11px;
+  font-weight: bold;
+}
+.bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.hints { font-size: 9.5px; line-height: 1.8; color: var(--muted); }
+kbd {
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  padding: 1px 4px;
+  background: var(--panel-bg);
+  color: var(--text-bright);
+}
+.actions { display: flex; gap: 5px; flex-wrap: wrap; }
+.actions button { font-size: 9px; padding: 6px 8px; }
+.actions button.ghost-on { border-color: var(--ghost); color: #e6c4ff; background: #2f1444; }
+.actions button.tilt-on { border-color: var(--nos); color: #bff7ff; background: #0e3545; }
+
+/* Mobile Touch Controls */
+.mobile { display: none; margin-top: 10px; gap: 7px; }
+.mobile-row { display: grid; grid-template-columns: 1fr 1.25fr; gap: 8px; }
+.touch-group { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.touch-group.pedals { grid-template-columns: 1fr 1fr 1fr; }
+.touch-btn {
+  padding: 14px 3px; font-size: 11.5px; font-weight: 900;
+  letter-spacing: .05em; touch-action: none; border-radius: 8px; min-height: 52px;
+}
+.touch-btn.gas { background: #164726; border-color: #62c475; }
+.touch-btn.brake { background: #3b1717; border-color: #c96262; color: #ffd4d4; }
+.touch-btn.nos { background: #0d3a4d; border-color: #38e8ff; color: #bdf8ff; }
+.mobile-shift { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 6px; }
+.mobile-shift .touch-btn { padding: 10px 4px; min-height: 40px; font-size: 11px; }
+.mobile-shift.hidden { display: none; }
+
+.foot { border-top: 1px solid var(--border); color: var(--muted); font-size: 9px; }
+
+@media (max-width: 780px), (pointer: coarse) {
+  .mobile { display: grid; }
+  .hints { display: none; }
+}
+@media (max-width: 760px) {
+  .cluster { grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; }
+  .gauges-box { grid-column: 1 / -1; order: -1; }
+  .analog-dial { width: 98px; height: 98px; }
+  .pedal-housing { height: 60px; }
+  .pedal-pad { height: 42px; }
+  .pedal-col.gas .pedal-pad { height: 50px; }
+  .shifter-svg { height: 76px; }
+  .preview-stage { grid-template-columns: 1fr; }
+  .car-pick { grid-template-columns: repeat(3, 1fr); }
+  .engine-pick { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 720px) {
+  .hud { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .hud .panel:last-child { grid-column: span 2; }
+}
+@media (max-width: 650px) {
+  body { padding: 5px; }
+  .content { padding: 8px; }
+  .top, .foot { padding: 8px 11px; }
+  .panel { padding: 6px 8px; }
+  .value { font-size: 18px; }
+  .smallval { font-size: 13.5px; }
+  #scene { min-height: 195px; font-size: clamp(4.4px, 2.22vw, 8.8px); padding: 6px 1px 5px; }
+  .actions { width: 100%; justify-content: center; }
+  .actions button { flex: 1 1 auto; text-align: center; padding: 7px 5px; }
+}
+@media (max-width: 380px) {
+  #scene { font-size: 2.08vw; min-height: 178px; }
+  .touch-btn { min-height: 46px; padding: 10px 2px; font-size: 10.5px; }
+  .analog-dial { width: 88px; height: 88px; }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="top" id="topBar">
+    <div class="brand">ASCII SUPER CAR<small>FIRST-PERSON DRIVER SIMULATOR · BUILD 7.1</small></div>
+    <div class="status"><span class="pip" id="pip"></span><span id="state">SYSTEM READY</span></div>
+  </header>
+
+  <div class="content">
+    <section class="cockpit" id="cockpit">
+      <div class="scenehead">
+        <span id="zoneLabel">OPEN HIGHWAY · FPV</span>
+        <div class="badges">
+          <span class="badge cold-badge" id="coldBadge">❄ COLD START</span>
+          <span class="badge police-badge" id="policeBadge">🚨 POLICE CHASE</span>
+          <span class="badge nos-badge" id="nosBadge">⚡ NITROUS</span>
+          <span class="badge fuel-badge" id="fuelBadge">⛽ LOW FUEL</span>
+          <span class="badge ghost-badge" id="ghostBadge">GHOST: ON</span>
+          <span class="badge shift-badge" id="shiftBadge">▲ SHIFT UP</span>
+        </div>
+        <span id="envLabel">CLEAR · DAYLIGHT</span>
+      </div>
+
+      <!-- TOP INSTRUMENT CLUSTER: PEDALS (LEFT) · ANALOG GAUGES (MIDDLE) · H-SHIFTER (RIGHT) -->
+      <div class="cluster">
+        <!-- TOP LEFT: Real-Time Pedals -->
+        <div class="cluster-box">
+          <div class="cluster-title">
+            <span>PEDALS</span>
+            <span id="pedalStatus">IDLE</span>
+          </div>
+          <div class="pedal-rack">
+            <div class="pedal-col clutch" id="pedalClutchCol">
+              <div class="pedal-housing">
+                <div class="pedal-fill" id="pedalClutchFill"></div>
+                <div class="pedal-pad" id="pedalClutchPad"></div>
+              </div>
+              <span class="pedal-lbl">CLU</span>
+            </div>
+            <div class="pedal-col brake" id="pedalBrakeCol">
+              <div class="pedal-housing">
+                <div class="pedal-fill" id="pedalBrakeFill"></div>
+                <div class="pedal-pad" id="pedalBrakePad"></div>
+              </div>
+              <span class="pedal-lbl">BRK</span>
+            </div>
+            <div class="pedal-col gas" id="pedalGasCol">
+              <div class="pedal-housing">
+                <div class="pedal-fill" id="pedalGasFill"></div>
+                <div class="pedal-pad" id="pedalGasPad"></div>
+              </div>
+              <span class="pedal-lbl">GAS</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- TOP MIDDLE: Fully Analog Speedometer & RPM Gauge -->
+        <div class="cluster-box gauges-box">
+          <div class="gauges-row">
+            <svg class="analog-dial" id="speedGauge" viewBox="0 0 140 140" aria-label="Analog Speedometer"></svg>
+            <svg class="analog-dial" id="rpmGauge" viewBox="0 0 140 140" aria-label="Analog RPM Tachometer"></svg>
+          </div>
+        </div>
+
+        <!-- TOP RIGHT: Real-Time H-Pattern Gear Shift -->
+        <div class="cluster-box">
+          <div class="cluster-title">
+            <span>SHIFT GATE</span>
+            <span id="shifterTag">N</span>
+          </div>
+          <svg class="shifter-svg" id="hShifter" viewBox="0 0 140 112" aria-label="Real-Time H-Pattern Gear Shifter">
+            <defs>
+              <radialGradient id="knobGrad" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#e8ffec"/>
+                <stop offset="55%" stop-color="#6ce886"/>
+                <stop offset="100%" stop-color="#1f6632"/>
+              </radialGradient>
+            </defs>
+            <path class="gate-slot" d="M30 22 V90 M70 22 V90 M110 22 V90 M30 56 H110"/>
+            <path class="gate-slot-inner" d="M30 22 V90 M70 22 V90 M110 22 V90 M30 56 H110"/>
+            <g class="gate-hit" data-g="1"><circle class="gate-node" id="gNode1" cx="30" cy="22" r="10"/><text class="gate-txt" id="gTxt1" x="30" y="22.5">1</text></g>
+            <g class="gate-hit" data-g="2"><circle class="gate-node" id="gNode2" cx="30" cy="90" r="10"/><text class="gate-txt" id="gTxt2" x="30" y="90.5">2</text></g>
+            <g class="gate-hit" data-g="3"><circle class="gate-node" id="gNode3" cx="70" cy="22" r="10"/><text class="gate-txt" id="gTxt3" x="70" y="22.5">3</text></g>
+            <g class="gate-hit" data-g="4"><circle class="gate-node" id="gNode4" cx="70" cy="90" r="10"/><text class="gate-txt" id="gTxt4" x="70" y="90.5">4</text></g>
+            <g class="gate-hit" data-g="5"><circle class="gate-node" id="gNode5" cx="110" cy="22" r="10"/><text class="gate-txt" id="gTxt5" x="110" y="22.5">5</text></g>
+            <g class="gate-hit" data-g="-1"><circle class="gate-node" id="gNode-1" cx="110" cy="90" r="10"/><text class="gate-txt" id="gTxt-1" x="110" y="90.5">R</text></g>
+            <g class="gate-hit" data-g="0"><circle class="gate-node" id="gNode0" cx="70" cy="56" r="8"/><text class="gate-txt" id="gTxt0" x="70" y="56.5">N</text></g>
+            <g id="shifterKnobGroup" transform="translate(70, 56)">
+              <circle class="shifter-knob-shadow" cx="2" cy="3" r="10.5"/>
+              <circle class="shifter-knob" cx="0" cy="0" r="10.5"/>
+              <text class="shifter-knob-txt" id="shifterKnobTxt" x="0" y="0.6">N</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <pre id="scene"></pre>
+
+      <!-- START / GARAGE OVERLAY -->
+      <div class="overlay" id="overlay">
+        <div class="modal">
+          <h2 id="overlayTitle">GARAGE — BUILD YOUR RIDE</h2>
+          <p id="overlayText">Choose your car, swap engines (V6–V12, M4 I6-TT, or Tesla EV), and hit START!</p>
+          <div id="setupControls">
+            <!-- 2D CAR & 2D ENGINE LIVE PREVIEW STAGE -->
+            <div class="preview-stage">
+              <div class="preview-card">
+                <div class="preview-head">
+                  <span>2D VEHICLE PROFILE</span>
+                  <span id="carPreviewBadge">SUPERCAR</span>
+                </div>
+                <svg class="preview-svg" id="carPreviewSvg" viewBox="0 0 220 90"></svg>
+                <div class="preview-meta" id="carPreviewMeta">TOP: 245 KM/H · HANDLING: BALANCED</div>
+              </div>
+              <div class="preview-card">
+                <div class="preview-head">
+                  <span>2D ENGINE BAY</span>
+                  <span id="enginePreviewBadge">V10</span>
+                </div>
+                <svg class="preview-svg" id="enginePreviewSvg" viewBox="0 0 180 90"></svg>
+                <div class="preview-meta" id="enginePreviewMeta">EXOTIC HOWL · 7600 RPM</div>
+              </div>
+            </div>
+
+            <div class="pick-label">1. SELECT VEHICLE</div>
+            <div class="car-pick" id="carPick">
+              <button data-car="hatch">HATCHBACK<small>195 km/h</small></button>
+              <button data-car="super" class="selected">SUPERCAR<small>245 km/h</small></button>
+              <button data-car="drift">DRIFT COUPE<small>225 km/h</small></button>
+              <button data-car="m4">BMW M4<small>265 km/h</small></button>
+              <button data-car="tesla">TESLA EV<small>280 km/h</small></button>
+            </div>
+
+            <div class="pick-label">2. SELECT ENGINE / POWERTRAIN</div>
+            <div class="engine-pick" id="enginePick">
+              <button data-eng="v6">V6<small>Twin-Turbo</small></button>
+              <button data-eng="v8">V8<small>Muscle Roar</small></button>
+              <button data-eng="v10" class="selected">V10<small>Exotic Howl</small></button>
+              <button data-eng="v12">V12<small>Symphony</small></button>
+              <button data-eng="i6tt">M4 I6-TT<small>S58 Rasp</small></button>
+              <button data-eng="ev">EV DUAL<small>Tesla Silent</small></button>
+            </div>
+
+            <div class="pick-label">3. TRANSMISSION</div>
+            <div class="mode-pick" id="modePick">
+              <button id="pickManual" class="selected">MANUAL</button>
+              <button id="pickAuto">AUTOMATIC</button>
+            </div>
+          </div>
+          <button class="primary" id="mainButton">START ENGINE</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="hud">
+      <div class="panel">
+        <div class="label">ROAD SPEED</div>
+        <div class="value"><span id="speed">0</span> <span class="unit">KM/H</span></div>
+        <div class="bar"><i id="speedBar"></i></div>
+      </div>
+      <div class="panel">
+        <div class="label" id="rpmLabel">ENGINE RPM</div>
+        <div class="value" id="rpm">0</div>
+        <div class="bar"><i id="rpmBar"></i></div>
+      </div>
+      <div class="panel">
+        <div class="label">NITROUS (SPACE)</div>
+        <div class="smallval"><span id="nosVal">50</span><span class="unit">%</span></div>
+        <div class="bar nos-bar"><i id="nosBar"></i></div>
+      </div>
+      <div class="panel">
+        <div class="label" id="fuelHeatLabel">FUEL · HEAT</div>
+        <div class="smallval"><span id="fuelVal">100</span><span class="unit">%</span> · <span id="heatVal">0</span><span class="unit">%</span></div>
+        <div class="bar fuel-bar"><i id="fuelBar"></i></div>
+      </div>
+      <div class="panel">
+        <div class="label">DIST · SCORE · BEST</div>
+        <div class="smallval"><span id="distance">0</span><span class="unit">M</span> · <span id="score">0</span></div>
+        <div class="unit" id="best">BEST: 0 M · 0× NM</div>
+      </div>
+    </section>
+
+    <section class="gearbox">
+      <div class="label">
+        <span id="gearboxLabel">MANUAL GEAR SELECTOR</span>
+        <span id="gearReadout" style="float:right">GEAR: N · CLUTCH UP</span>
+      </div>
+      <div class="gearrow">
+        <button class="gear-btn reverse" data-gear="-1">R</button>
+        <button class="gear-btn selected" data-gear="0">N</button>
+        <button class="gear-btn" data-gear="1">1</button>
+        <button class="gear-btn" data-gear="2">2</button>
+        <button class="gear-btn" data-gear="3">3</button>
+        <button class="gear-btn" data-gear="4">4</button>
+        <button class="gear-btn" data-gear="5">5</button>
+      </div>
+    </section>
+
+    <div class="message" id="message">Choose your vehicle &amp; engine, then press START ENGINE.</div>
+
+    <!-- Mobile Touch Controls -->
+    <div class="mobile" id="mobileControls">
+      <div class="mobile-shift" id="mobileShiftRow">
+        <button class="touch-btn" id="touchGearDown">▼ GEAR -</button>
+        <button class="touch-btn" id="touchClutch">CLUTCH</button>
+        <button class="touch-btn" id="touchGearUp">▲ GEAR +</button>
+      </div>
+      <div class="mobile-row">
+        <div class="touch-group">
+          <button class="touch-btn" data-hold="a">◀ LEFT</button>
+          <button class="touch-btn" data-hold="d">RIGHT ▶</button>
+        </div>
+        <div class="touch-group pedals">
+          <button class="touch-btn brake" data-hold="s">BRK</button>
+          <button class="touch-btn nos" data-hold=" ">NOS</button>
+          <button class="touch-btn gas" data-hold="w">GAS</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom" style="margin-top:9px">
+      <div class="hints">
+        <kbd>W</kbd> gas · <kbd>S</kbd> brake · <kbd>A</kbd>/<kbd>D</kbd> steer · <kbd>SPACE</kbd> NOS · <kbd>SHIFT</kbd> clutch · <kbd>1</kbd>–<kbd>5</kbd>/<kbd>R</kbd>/<kbd>N</kbd> gears<br>
+        <kbd>T</kbd> manual/auto · <kbd>C</kbd> auto-clutch · <kbd>G</kbd> weather · <kbd>L</kbd> night · <kbd>P</kbd> pause · <kbd>M</kbd> mute · type <kbd>run</kbd> = ghost
+      </div>
+      <div class="actions">
+        <button id="transBtn">TRANS: MANUAL</button>
+        <button id="clutchAssistBtn">AUTO-CLUTCH: OFF</button>
+        <button id="weatherBtn">WEATHER: CLEAR</button>
+        <button id="nightButton">MODE: DAY</button>
+        <button id="tiltBtn">TILT: OFF</button>
+        <button id="cheatBtn">CHEAT</button>
+        <button id="pauseButton">PAUSE</button>
+        <button id="muteButton">SOUND: ON</button>
+        <button id="restartButton">RESTART</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <span>ZERO DEPENDENCIES · DESKTOP &amp; MOBILE READY</span>
+    <span>DRIVE FAST. DODGE TRAFFIC. OUTRUN THE LAW.</span>
+  </footer>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const scene = $('scene'), overlay = $('overlay'), msg = $('message'), cockpit = $('cockpit'), topBar = $('topBar');
+  const W = 65, H = 17, MID = 32;
+  const keys = new Set();
+  const obs = [];
+
+  /* === VEHICLES === */
+  const CARS = {
+    hatch: {
+      name: 'HATCHBACK', defaultEng: 'v6', accel: 0.88, steer: 1.08, brake: 0.83, fuelBurn: 0.72,
+      handling: 'AGILE', tops: { 1: 42, 2: 72, 3: 112, 4: 152, 5: 195 }, color: '#6ef293'
+    },
+    super: {
+      name: 'SUPERCAR', defaultEng: 'v10', accel: 1.12, steer: 1.04, brake: 0.86, fuelBurn: 1.08,
+      handling: 'RAZOR', tops: { 1: 54, 2: 94, 3: 142, 4: 192, 5: 245 }, color: '#ff6e54'
+    },
+    drift: {
+      name: 'DRIFT COUPE', defaultEng: 'v8', accel: 1.03, steer: 1.36, brake: 0.85, fuelBurn: 0.94,
+      handling: 'SNAPPY', tops: { 1: 48, 2: 84, 3: 128, 4: 175, 5: 225 }, color: '#ffd166'
+    },
+    m4: {
+      name: 'BMW M4', defaultEng: 'i6tt', accel: 1.18, steer: 1.22, brake: 0.84, fuelBurn: 1.02,
+      handling: 'M-SPORT', tops: { 1: 58, 2: 102, 3: 154, 4: 208, 5: 265 }, color: '#4db8ff'
+    },
+    tesla: {
+      name: 'TESLA EV', defaultEng: 'ev', accel: 1.42, steer: 1.12, brake: 0.82, fuelBurn: 0.65,
+      handling: 'PLAID', tops: { 1: 280, 2: 280, 3: 280, 4: 280, 5: 280 }, color: '#c4f1ff', isEV: true
+    }
+  };
+
+  /* === ENGINES & SOUND PROFILES === */
+  const ENGINES = {
+    v6: {
+      name: 'V6 TWIN-TURBO', short: 'V6', power: 0.96, topMult: 0.97, redline: 6800, idle: 820,
+      pitch: 0.98, ratios: [1.0, 0.5, 1.5, 0.25], gains: [0.95, 0.22, 0.18, 0.12],
+      filterBase: 280, filterGain: 0.52, raspFreq: 0, turbo: 0.042, lope: 0,
+      desc: 'TWIN-TURBO · 6800 RPM · CRISP BOV'
+    },
+    v8: {
+      name: 'V8 MUSCLE', short: 'V8', power: 1.08, topMult: 1.02, redline: 6500, idle: 720,
+      pitch: 0.76, ratios: [1.0, 0.5, 1.33, 0.25], gains: [1.0, 0.48, 0.14, 0.34],
+      filterBase: 210, filterGain: 0.44, raspFreq: 320, turbo: 0, lope: 1.0,
+      desc: 'DEEP LOPE · 6500 RPM · HEAVY CRACKLE'
+    },
+    v10: {
+      name: 'V10 EXOTIC', short: 'V10', power: 1.16, topMult: 1.07, redline: 7600, idle: 920,
+      pitch: 1.24, ratios: [1.0, 1.25, 2.5, 0.5], gains: [0.95, 0.34, 0.24, 0.16],
+      filterBase: 360, filterGain: 0.64, raspFreq: 950, turbo: 0, lope: 0,
+      desc: 'EXOTIC HOWL · 7600 RPM · SHARP SNAP'
+    },
+    v12: {
+      name: 'V12 SYMPHONY', short: 'V12', power: 1.24, topMult: 1.12, redline: 7950, idle: 960,
+      pitch: 1.38, ratios: [1.0, 1.5, 2.0, 3.0], gains: [0.9, 0.36, 0.26, 0.15],
+      filterBase: 410, filterGain: 0.72, raspFreq: 1180, turbo: 0, lope: 0,
+      desc: 'ITALIAN SCREAM · 8000 RPM · MULTI-POP'
+    },
+    i6tt: {
+      name: 'BMW M4 I6-TT (S58)', short: 'M4 I6-TT', power: 1.18, topMult: 1.06, redline: 7200, idle: 840,
+      pitch: 1.08, ratios: [1.0, 0.5, 1.5, 2.02], gains: [0.95, 0.28, 0.26, 0.16],
+      filterBase: 330, filterGain: 0.60, raspFreq: 740, turbo: 0.055, lope: 0.18,
+      desc: 'S58 RASP · 7200 RPM · M-BURBLE POPS'
+    },
+    ev: {
+      name: 'TESLA DUAL-MOTOR EV', short: 'EV DUAL', power: 1.38, topMult: 1.0, redline: 7600, idle: 0,
+      pitch: 1.0, ratios: [1, 1, 1, 1], gains: [0, 0, 0, 0],
+      filterBase: 200, filterGain: 0.2, raspFreq: 0, turbo: 0, lope: 0, isEV: true,
+      desc: 'INSTANT TORQUE · DIRECT DRIVE · EV WHINE'
+    }
+  };
+
+  const ratios = { 1: 1.0, 2: 0.72, 3: 0.53, 4: 0.40, 5: 0.32 };
+  const WEATHERS = ['clear', 'rain', 'fog'];
+
+  let carKey = 'super', car = CARS.super;
+  let engKey = 'v10', eng = ENGINES.v10;
+  let state = 'ready', gear = 0, speed = 0, rpm = 0, distance = 0, lateral = 0;
+  let transmission = 'manual', prevTransmission = 'manual';
+  let clutch = false, clutchLatched = false, autoClutch = false;
+  let nightMode = false, weather = 'clear', ghostMode = false, cheatBuf = '', cheatTimer = 0;
+  let engineOn = false, throttle = 0, brake = 0, steerInput = 0, smoothSteer = 0;
+  let tiltEnabled = false, tiltSteer = 0;
+  let scroll = 0, spawn = 0, pickupSpawn = 0, stall = 0, shake = 0;
+  let nearMisses = 0, starBonus = 0, scoreMult = 1, limiterTick = 0, autoShiftCd = 0;
+  let nitro = 50, nitroOn = false, fuel = 100;
+  let heat = 0, policeActive = false, evadeTimer = 0, sirenClock = 0;
+  let wiperClock = 0, hapticCd = 0, prevThrottle = 0;
+  let last = performance.now(), best = 0;
+
+  let coldStartTimer = 0, autoClutchDip = 0;
+  let pedalClutchPos = 0, pedalBrakePos = 0, pedalGasPos = 0;
+  let gaugeSpeedSmooth = 0, gaugeRpmSmooth = 0;
+
+  const GEAR_COORDS = {
+    1: { x: 30, y: 22 }, 2: { x: 30, y: 90 },
+    3: { x: 70, y: 22 }, 4: { x: 70, y: 90 },
+    5: { x: 110, y: 22 }, '-1': { x: 110, y: 90 },
+    0: { x: 70, y: 56 }
+  };
+  let knobX = 70, knobY = 56, knobQueue = [];
+
+  // Web Audio nodes
+  let audio = null, master = null, eg = null, osc = [], muted = false;
+  let raspFilter = null, raspGain = null;
+  let whineOsc = null, whineOsc2 = null, whineGain = null;
+  let screechGain = null, screechFilter = null, nosGain = null, sirenOsc = null, sirenGain = null, noiseBuf = null;
+
+  try { best = Number(localStorage.getItem('asciiSuperCarBest') || 0); } catch {}
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const gn = g => g < 0 ? 'R' : g === 0 ? 'N' : (eng.isEV ? 'D' : g);
+  const topSpeedForGear = g => Math.round((car.tops[g] || 30) * eng.topMult);
+
+  /* === 2D CAR SVG GENERATOR === */
+  function renderCarPreview(key) {
+    const svg = $('carPreviewSvg');
+    const c = CARS[key];
+    const col = c.color;
+    let body = '';
+
+    if (key === 'hatch') {
+      body = `
+        <path d="M28 60 L34 38 L66 24 L138 24 L164 40 L188 46 L192 60 Z" fill="#10291b" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M46 39 L68 28 L108 28 L108 39 Z M114 28 L135 28 L154 39 L114 39 Z" fill="#1b4232" stroke="${col}" stroke-width="1"/>
+        <line x1="28" y1="53" x2="192" y2="53" stroke="${col}" stroke-width="1" opacity=".5"/>
+        <rect x="184" y="48" width="8" height="4" rx="1" fill="#fff7b2"/>
+        <rect x="28" y="44" width="6" height="6" rx="1" fill="#ff4f4f"/>`;
+    } else if (key === 'super') {
+      body = `
+        <path d="M18 60 L24 44 L56 38 L86 24 L134 25 L164 40 L200 47 L202 60 Z" fill="#21100d" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M84 28 L130 29 L154 40 L76 40 Z" fill="#3a201b" stroke="${col}" stroke-width="1"/>
+        <path d="M20 42 L34 32 L40 32 L32 42" fill="none" stroke="${col}" stroke-width="2"/>
+        <path d="M98 46 L124 44 L118 55 L94 55 Z" fill="#090403" stroke="${col}" stroke-width="1"/>
+        <rect x="190" y="49" width="11" height="3.5" rx="1" fill="#fff7b2"/>
+        <rect x="19" y="46" width="8" height="3.5" rx="1" fill="#ff3b3b"/>`;
+    } else if (key === 'drift') {
+      body = `
+        <path d="M22 60 L26 42 L68 38 L92 25 L138 25 L162 40 L196 46 L198 60 Z" fill="#211a0b" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M90 29 L134 29 L154 40 L82 40 Z" fill="#382e14" stroke="${col}" stroke-width="1"/>
+        <path d="M22 41 L16 28 L34 28 L32 39" fill="none" stroke="${col}" stroke-width="2"/>
+        <line x1="60" y1="50" x2="160" y2="46" stroke="${col}" stroke-width="1.5" stroke-dasharray="10 4"/>
+        <rect x="188" y="48" width="9" height="4" rx="1" fill="#fff7b2"/>
+        <rect x="22" y="45" width="7" height="4" rx="1" fill="#ff4747"/>`;
+    } else if (key === 'm4') {
+      body = `
+        <path d="M20 60 L25 43 L62 38 L88 24 L138 24 L164 40 L198 46 L200 60 Z" fill="#0a1c2e" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M88 28 L134 28 L155 40 L78 40 Z" fill="#163754" stroke="${col}" stroke-width="1"/>
+        <line x1="138" y1="43" x2="148" y2="56" stroke="#38b6ff" stroke-width="3"/>
+        <line x1="143" y1="43" x2="153" y2="56" stroke="#1e40af" stroke-width="3"/>
+        <line x1="148" y1="43" x2="158" y2="56" stroke="#ef4444" stroke-width="3"/>
+        <rect x="191" y="47" width="8" height="4" rx="1" fill="#d6f6ff"/>
+        <rect x="193" y="53" width="6" height="5" fill="#050c14" stroke="${col}" stroke-width="1"/>
+        <path d="M23 41 L32 38" stroke="${col}" stroke-width="2.2"/>
+        <rect x="16" y="56" width="6" height="3" fill="#b8d8f0"/>
+        <rect x="21" y="45" width="8" height="3.5" rx="1" fill="#ff3b3b"/>`;
+    } else if (key === 'tesla') {
+      body = `
+        <path d="M22 60 C24 44, 48 36, 78 26 C112 20, 146 25, 170 40 L198 47 C201 51, 201 57, 198 60 Z" fill="#0c1b24" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M74 29 C106 23, 138 27, 160 40 L68 40 Z" fill="#1a3b4c" stroke="${col}" stroke-width="1"/>
+        <line x1="102" y1="45" x2="112" y2="45" stroke="${col}" stroke-width="1.6"/>
+        <line x1="130" y1="45" x2="140" y2="45" stroke="${col}" stroke-width="1.6"/>
+        <line x1="68" y1="62" x2="152" y2="62" stroke="#38e8ff" stroke-width="3" opacity=".85"/>
+        <rect x="188" y="48" width="10" height="3" rx="1.5" fill="#e0fbff"/>
+        <rect x="22" y="46" width="8" height="3" rx="1.5" fill="#ff4d4d"/>`;
+    }
+
+    const wheels = `
+      <g>
+        <circle cx="58" cy="62" r="13" fill="#050a07" stroke="${col}" stroke-width="2.2"/>
+        <circle cx="58" cy="62" r="7" fill="none" stroke="${col}" stroke-width="1.3" stroke-dasharray="4 3"/>
+        <circle cx="58" cy="62" r="2.2" fill="${col}"/>
+        <circle cx="164" cy="62" r="13" fill="#050a07" stroke="${col}" stroke-width="2.2"/>
+        <circle cx="164" cy="62" r="7" fill="none" stroke="${col}" stroke-width="1.3" stroke-dasharray="4 3"/>
+        <circle cx="164" cy="62" r="2.2" fill="${col}"/>
+      </g>`;
+
+    svg.innerHTML = `
+      <line x1="8" y1="76" x2="212" y2="76" stroke="var(--border)" stroke-width="1.2" stroke-dasharray="6 4"/>
+      ${body}
+      ${wheels}
+    `;
+    $('carPreviewBadge').textContent = c.name;
+    const maxTop = Math.round(c.tops[5] * eng.topMult);
+    $('carPreviewMeta').textContent = `TOP: ${maxTop} KM/H · HANDLING: ${c.handling}`;
+  }
+
+  /* === 2D ENGINE SVG GENERATOR === */
+  function renderEnginePreview(key) {
+    const svg = $('enginePreviewSvg');
+    const e = ENGINES[key];
+    let inner = '';
+
+    if (key === 'ev') {
+      inner = `
+        <rect x="38" y="20" width="104" height="50" rx="6" fill="#061924" stroke="#38e8ff" stroke-width="2"/>
+        <rect x="48" y="27" width="24" height="36" rx="2" fill="#0e3a4d" stroke="#38e8ff" stroke-width="1" class="cyl-a"/>
+        <rect x="78" y="27" width="24" height="36" rx="2" fill="#0e3a4d" stroke="#38e8ff" stroke-width="1" class="cyl-b"/>
+        <rect x="108" y="27" width="24" height="36" rx="2" fill="#0e3a4d" stroke="#38e8ff" stroke-width="1" class="cyl-a"/>
+        <rect x="14" y="30" width="18" height="30" rx="4" fill="#103647" stroke="#9cf4ff" stroke-width="1.6"/>
+        <rect x="148" y="30" width="18" height="30" rx="4" fill="#103647" stroke="#9cf4ff" stroke-width="1.6"/>
+        <line x1="32" y1="45" x2="38" y2="45" stroke="#38e8ff" stroke-width="3"/>
+        <line x1="142" y1="45" x2="148" y2="45" stroke="#38e8ff" stroke-width="3"/>
+        <path d="M93 33 L85 46 L91 46 L87 58 L97 44 L91 44 Z" fill="#ffe066"/>`;
+    } else if (key === 'i6tt') {
+      let cyls = '';
+      for (let i = 0; i < 6; i++) {
+        const cx = 36 + i * 21.5;
+        cyls += `<circle cx="${cx}" cy="44" r="7.5" fill="#0f2f4a" stroke="#4db8ff" stroke-width="1.6" class="${i % 2 ? 'cyl-b' : 'cyl-a'}"/>`;
+      }
+      inner = `
+        <rect x="22" y="26" width="136" height="36" rx="6" fill="#071826" stroke="#4db8ff" stroke-width="2"/>
+        ${cyls}
+        <circle cx="60" cy="14" r="8" fill="#173854" stroke="#ff6e54" stroke-width="1.6"/>
+        <circle cx="120" cy="14" r="8" fill="#173854" stroke="#ff6e54" stroke-width="1.6"/>
+        <line x1="60" y1="22" x2="60" y2="26" stroke="#ff6e54" stroke-width="2"/>
+        <line x1="120" y1="22" x2="120" y2="26" stroke="#ff6e54" stroke-width="2"/>
+        <line x1="30" y1="70" x2="70" y2="70" stroke="#38b6ff" stroke-width="3"/>
+        <line x1="70" y1="70" x2="110" y2="70" stroke="#1e40af" stroke-width="3"/>
+        <line x1="110" y1="70" x2="150" y2="70" stroke="#ef4444" stroke-width="3"/>`;
+    } else {
+      const perBank = key === 'v6' ? 3 : key === 'v8' ? 4 : key === 'v10' ? 5 : 6;
+      const strokeCol = key === 'v6' ? '#70ff8a' : key === 'v8' ? '#ffd166' : key === 'v10' ? '#ff7b54' : '#ff4d6d';
+      const fillCol = key === 'v6' ? '#10331c' : key === 'v8' ? '#33250c' : key === 'v10' ? '#33150e' : '#330c18';
+      const span = 116;
+      const step = perBank > 1 ? span / (perBank - 1) : 0;
+      const startX = 90 - span / 2;
+      const r = perBank >= 6 ? 6.8 : perBank === 5 ? 7.6 : 8.8;
+
+      let banks = '';
+      for (let i = 0; i < perBank; i++) {
+        const x = startX + i * step;
+        const clsA = i % 2 === 0 ? 'cyl-a' : 'cyl-b';
+        const clsB = i % 2 === 0 ? 'cyl-b' : 'cyl-a';
+        banks += `<circle cx="${x.toFixed(1)}" cy="28" r="${r}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="1.6" class="${clsA}"/>`;
+        banks += `<circle cx="${x.toFixed(1)}" cy="62" r="${r}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="1.6" class="${clsB}"/>`;
+      }
+      const turbos = key === 'v6'
+        ? `<circle cx="18" cy="28" r="7" fill="#173828" stroke="#38e8ff" stroke-width="1.5"/>
+           <circle cx="18" cy="62" r="7" fill="#173828" stroke="#38e8ff" stroke-width="1.5"/>`
+        : '';
+      inner = `
+        <rect x="24" y="14" width="132" height="62" rx="8" fill="#07100a" stroke="${strokeCol}" stroke-width="1.8" opacity=".85"/>
+        <rect x="30" y="40" width="120" height="10" rx="3" fill="#111d15" stroke="${strokeCol}" stroke-width="1"/>
+        ${banks}
+        ${turbos}
+        <text x="90" y="47.5" fill="${strokeCol}" font-size="8" font-weight="900" text-anchor="middle" font-family="ui-monospace,monospace">${e.short} · ${perBank * 2} CYL</text>`;
+    }
+
+    svg.innerHTML = inner;
+    $('enginePreviewBadge').textContent = e.short;
+    $('enginePreviewMeta').textContent = e.desc;
+  }
+
+  /* --- Build Fully Analog SVG Speedometer & RPM Gauges --- */
+  function buildAnalogGauge(svgId, cfg) {
+    const svg = $(svgId);
+    const ns = 'http://www.w3.org/2000/svg';
+    const el = (tag, attrs) => {
+      const n = document.createElementNS(ns, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      return n;
+    };
+
+    const cx = 70, cy = 70, startDeg = -130, endDeg = 130, span = endDeg - startDeg;
+    svg.appendChild(el('circle', { class: 'dial-bezel', cx, cy, r: 66 }));
+    svg.appendChild(el('circle', { class: 'dial-face', cx, cy, r: 60 }));
+
+    if (cfg.redlineFrom !== undefined) {
+      const a1 = (startDeg + (cfg.redlineFrom / cfg.max) * span - 90) * Math.PI / 180;
+      const a2 = (endDeg - 90) * Math.PI / 180;
+      const rArc = 53;
+      const x1 = cx + Math.cos(a1) * rArc, y1 = cy + Math.sin(a1) * rArc;
+      const x2 = cx + Math.cos(a2) * rArc, y2 = cy + Math.sin(a2) * rArc;
+      svg.appendChild(el('path', {
+        d: `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${rArc} ${rArc} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`,
+        fill: 'none', stroke: '#ff4747', 'stroke-width': 4.5, opacity: 0.72
+      }));
+    }
+
+    const steps = Math.round(cfg.max / cfg.minorStep);
+    for (let i = 0; i <= steps; i++) {
+      const val = i * cfg.minorStep;
+      const deg = startDeg + (val / cfg.max) * span;
+      const rad = (deg - 90) * Math.PI / 180;
+      const isMajor = Math.abs(val % cfg.majorStep) < 0.001;
+      const isRed = cfg.redlineFrom !== undefined && val >= cfg.redlineFrom;
+      const rOuter = 56;
+      const rInner = isMajor ? 46.5 : 51;
+      svg.appendChild(el('line', {
+        x1: (cx + Math.cos(rad) * rInner).toFixed(1),
+        y1: (cy + Math.sin(rad) * rInner).toFixed(1),
+        x2: (cx + Math.cos(rad) * rOuter).toFixed(1),
+        y2: (cy + Math.sin(rad) * rOuter).toFixed(1),
+        class: isRed ? 'dial-tick-red' : isMajor ? 'dial-tick-major' : 'dial-tick',
+        'stroke-width': isMajor ? 1.8 : 1
+      }));
+
+      if (isMajor) {
+        const rTxt = 36.5;
+        const txt = el('text', {
+          x: (cx + Math.cos(rad) * rTxt).toFixed(1),
+          y: (cy + Math.sin(rad) * rTxt).toFixed(1),
+          class: isRed ? 'dial-num dial-num-red' : 'dial-num'
+        });
+        txt.textContent = cfg.labelFn ? cfg.labelFn(val) : String(val);
+        svg.appendChild(txt);
+      }
+    }
+
+    const sub = el('text', { x: cx, y: 103, class: 'dial-sub' });
+    sub.textContent = cfg.unit;
+    svg.appendChild(sub);
+
+    const title = el('text', { x: cx, y: 112, class: 'dial-sub' });
+    title.textContent = cfg.title;
+    svg.appendChild(title);
+
+    const needleGroup = el('g', { id: cfg.needleId, transform: `rotate(${startDeg} ${cx} ${cy})` });
+    needleGroup.appendChild(el('line', { x1: cx, y1: cy + 12, x2: cx, y2: cy, class: 'dial-needle-tail' }));
+    needleGroup.appendChild(el('line', { x1: cx, y1: cy, x2: cx, y2: 20, class: 'dial-needle' }));
+    svg.appendChild(needleGroup);
+
+    svg.appendChild(el('circle', { class: 'dial-hub', cx, cy, r: 6.2 }));
+  }
+
+  buildAnalogGauge('speedGauge', {
+    max: 320, majorStep: 40, minorStep: 20,
+    unit: 'KM/H', title: 'SPEED', needleId: 'speedNeedle'
+  });
+  buildAnalogGauge('rpmGauge', {
+    max: 8, majorStep: 1, minorStep: 0.5, redlineFrom: 6.5,
+    unit: 'x1000 RPM', title: 'TACH', needleId: 'rpmNeedle',
+    labelFn: v => String(Math.round(v))
+  });
+
+  function queueShifterPath(fromGear, toGear) {
+    const start = GEAR_COORDS[fromGear] || GEAR_COORDS[0];
+    const end = GEAR_COORDS[toGear] || GEAR_COORDS[0];
+    knobQueue = [];
+    if (start.x === end.x && start.y === end.y) return;
+    if (start.y !== 56) knobQueue.push({ x: start.x, y: 56 });
+    if (start.x !== end.x) knobQueue.push({ x: end.x, y: 56 });
+    if (end.y !== 56 || knobQueue.length === 0) knobQueue.push({ x: end.x, y: end.y });
+  }
+
+  function haptic(pattern) {
+    try { if (navigator.vibrate) navigator.vibrate(pattern); } catch {}
+  }
+
+  /* === MULTI-ENGINE WEB AUDIO SYNTHESIZER === */
+  function audioInit() {
+    if (audio) {
+      if (audio.state === 'suspended') audio.resume();
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audio = new AC();
+    master = audio.createGain();
+    master.gain.value = muted ? 0 : 0.34;
+    master.connect(audio.destination);
+
+    const filter = audio.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 500;
+    eg = audio.createGain();
+    eg.gain.value = 0;
+
+    raspFilter = audio.createBiquadFilter();
+    raspFilter.type = 'bandpass';
+    raspFilter.frequency.value = 740;
+    raspFilter.Q.value = 3.2;
+    raspGain = audio.createGain();
+    raspGain.gain.value = 0;
+
+    const types = ['sawtooth', 'square', 'sawtooth', 'triangle'];
+    for (let i = 0; i < 4; i++) {
+      const o = audio.createOscillator();
+      const g = audio.createGain();
+      o.type = types[i];
+      g.gain.value = 0.25;
+      o.connect(g);
+      g.connect(filter);
+      g.connect(raspFilter);
+      o.start();
+      osc.push({ o, g });
+    }
+    filter.connect(eg);
+    raspFilter.connect(raspGain);
+    raspGain.connect(eg);
+    eg.connect(master);
+    audio.filter = filter;
+
+    whineOsc = audio.createOscillator();
+    whineOsc.type = 'sine';
+    whineOsc.frequency.value = 200;
+    whineOsc2 = audio.createOscillator();
+    whineOsc2.type = 'triangle';
+    whineOsc2.frequency.value = 400;
+    const w2g = audio.createGain();
+    w2g.gain.value = 0.35;
+    whineGain = audio.createGain();
+    whineGain.gain.value = 0;
+    whineOsc.connect(whineGain);
+    whineOsc2.connect(w2g);
+    w2g.connect(whineGain);
+    whineGain.connect(master);
+    whineOsc.start();
+    whineOsc2.start();
+
+    const len = audio.sampleRate * 2;
+    noiseBuf = audio.createBuffer(1, len, audio.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+    const screechSrc = audio.createBufferSource();
+    screechSrc.buffer = noiseBuf;
+    screechSrc.loop = true;
+    screechFilter = audio.createBiquadFilter();
+    screechFilter.type = 'bandpass';
+    screechFilter.frequency.value = 1450;
+    screechFilter.Q.value = 7;
+    screechGain = audio.createGain();
+    screechGain.gain.value = 0;
+    screechSrc.connect(screechFilter);
+    screechFilter.connect(screechGain);
+    screechGain.connect(master);
+    screechSrc.start();
+
+    const nosSrc = audio.createBufferSource();
+    nosSrc.buffer = noiseBuf;
+    nosSrc.loop = true;
+    const nosFilter = audio.createBiquadFilter();
+    nosFilter.type = 'bandpass';
+    nosFilter.frequency.value = 420;
+    nosFilter.Q.value = 1.4;
+    nosGain = audio.createGain();
+    nosGain.gain.value = 0;
+    nosSrc.connect(nosFilter);
+    nosFilter.connect(nosGain);
+    nosGain.connect(master);
+    nosSrc.start();
+
+    sirenOsc = audio.createOscillator();
+    sirenOsc.type = 'sine';
+    sirenOsc.frequency.value = 680;
+    sirenGain = audio.createGain();
+    sirenGain.gain.value = 0;
+    sirenOsc.connect(sirenGain);
+    sirenGain.connect(master);
+    sirenOsc.start();
+  }
+
+  function tone(a, b, d, v, type = 'sine', delay = 0) {
+    if (!audio || muted) return;
+    const t = audio.currentTime + delay;
+    const o = audio.createOscillator();
+    const g = audio.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(a, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(1, b), t + d);
+    g.gain.setValueAtTime(v, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(g);
+    g.connect(master);
+    o.start(t);
+    o.stop(t + d + 0.01);
+  }
+
+  function noiseBurst(freq, q, dur, vol, delay = 0, filterType = 'bandpass', freqEnd = null) {
+    if (!audio || muted || !noiseBuf) return;
+    const t = audio.currentTime + delay;
+    const src = audio.createBufferSource();
+    src.buffer = noiseBuf;
+    const f = audio.createBiquadFilter();
+    f.type = filterType;
+    f.frequency.setValueAtTime(freq, t);
+    if (freqEnd) f.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t + dur);
+    f.Q.value = q;
+    const g = audio.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(f);
+    f.connect(g);
+    g.connect(master);
+    src.start(t);
+    src.stop(t + dur + 0.02);
+  }
+
+  /* --- Engine-Specific Cold Start / EV Boot Sequence --- */
+  function playColdStart() {
+    if (!audio || muted) return;
+
+    if (eng.isEV) {
+      tone(440, 440, 0.25, 0.09, 'sine', 0.0);
+      tone(659.25, 659.25, 0.30, 0.09, 'sine', 0.12);
+      tone(880, 1174.6, 0.45, 0.08, 'triangle', 0.24);
+      tone(120, 260, 0.35, 0.05, 'sine', 0.1);
+      return;
+    }
+
+    const now = audio.currentTime;
+    const p = eng.pitch;
+    const cranks = engKey === 'v8' ? 5 : engKey === 'v12' ? 3 : 4;
+    const crankStep = engKey === 'v8' ? 0.135 : 0.115;
+
+    for (let i = 0; i < cranks; i++) {
+      const t0 = i * crankStep;
+      tone(155 * p, 205 * p, 0.09, 0.07, 'sawtooth', t0);
+      tone(engKey === 'v8' ? 58 : 72, 36, 0.08, 0.14, 'triangle', t0 + 0.01);
+      noiseBurst(360, 2.2, 0.06, 0.05, t0);
+    }
+
+    const catchDelay = cranks * crankStep;
+    const barkOsc = audio.createOscillator();
+    const barkSub = audio.createOscillator();
+    const barkFilt = audio.createBiquadFilter();
+    const barkGain = audio.createGain();
+
+    barkOsc.type = 'sawtooth';
+    barkSub.type = engKey === 'v8' ? 'square' : 'triangle';
+
+    const peakFreq = (engKey === 'v12' ? 230 : engKey === 'v10' ? 205 : engKey === 'i6tt' ? 185 : engKey === 'v8' ? 132 : 165) * p;
+    const settleFreq = peakFreq * 0.48;
+
+    barkOsc.frequency.setValueAtTime(52 * p, now + catchDelay);
+    barkOsc.frequency.exponentialRampToValueAtTime(peakFreq, now + catchDelay + 0.16);
+    barkOsc.frequency.exponentialRampToValueAtTime(settleFreq, now + catchDelay + 0.90);
+
+    barkSub.frequency.setValueAtTime(28 * p, now + catchDelay);
+    barkSub.frequency.exponentialRampToValueAtTime(peakFreq * 0.5, now + catchDelay + 0.16);
+    barkSub.frequency.exponentialRampToValueAtTime(settleFreq * 0.5, now + catchDelay + 0.90);
+
+    barkFilt.type = 'lowpass';
+    barkFilt.frequency.setValueAtTime(engKey === 'v12' || engKey === 'v10' ? 1900 : 1350, now + catchDelay);
+    barkFilt.frequency.exponentialRampToValueAtTime(360, now + catchDelay + 0.95);
+
+    barkGain.gain.setValueAtTime(0.001, now + catchDelay);
+    barkGain.gain.linearRampToValueAtTime(0.28, now + catchDelay + 0.06);
+    barkGain.gain.exponentialRampToValueAtTime(0.001, now + catchDelay + 1.0);
+
+    barkOsc.connect(barkFilt);
+    barkSub.connect(barkFilt);
+    barkFilt.connect(barkGain);
+    barkGain.connect(master);
+    barkOsc.start(now + catchDelay);
+    barkSub.start(now + catchDelay);
+    barkOsc.stop(now + catchDelay + 1.05);
+    barkSub.stop(now + catchDelay + 1.05);
+
+    noiseBurst(engKey === 'v8' ? 280 : 440, 1.1, 0.25, 0.20, catchDelay, 'lowpass', 120);
+    if (engKey === 'i6tt') {
+      noiseBurst(580, 2.4, 0.06, 0.13, catchDelay + 0.34);
+      noiseBurst(480, 2.2, 0.06, 0.11, catchDelay + 0.48);
+      noiseBurst(420, 2.0, 0.05, 0.09, catchDelay + 0.62);
+    } else if (engKey === 'v8' || engKey === 'v12') {
+      noiseBurst(240, 1.6, 0.08, 0.13, catchDelay + 0.38);
+      noiseBurst(210, 1.8, 0.07, 0.10, catchDelay + 0.58);
+    }
+  }
+
+  /* --- Engine-Specific Gear Shift, Clutch & Overrun Sounds --- */
+  function playClutchSound(pressed) {
+    if (!audio || muted || eng.isEV || state !== 'driving') return;
+    if (pressed) {
+      tone(110, 62, 0.045, 0.05, 'triangle');
+      noiseBurst(620, 2.5, 0.03, 0.03);
+    } else {
+      tone(78, 125, 0.04, 0.04, 'triangle');
+    }
+  }
+
+  function playGearGrind() {
+    if (!audio || muted) return;
+    noiseBurst(1650, 3.2, 0.19, 0.16, 0, 'bandpass', 950);
+    tone(190, 115, 0.17, 0.12, 'sawtooth');
+    tone(315, 180, 0.15, 0.07, 'square', 0.02);
+  }
+
+  function playTurboBlowOff(delay = 0) {
+    if (!audio || muted || !noiseBuf) return;
+    const t = audio.currentTime + delay;
+    const src = audio.createBufferSource();
+    src.buffer = noiseBuf;
+    const hp = audio.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(2600, t);
+    hp.frequency.exponentialRampToValueAtTime(950, t + 0.22);
+    const g = audio.createGain();
+    g.gain.setValueAtTime(0.13, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(master);
+    src.start(t);
+    src.stop(t + 0.25);
+    tone(1950, 980, 0.15, 0.035, 'sine', delay);
+  }
+
+  function playGearShiftSound(prevGear, nextGear) {
+    if (!audio || muted) return;
+
+    if (eng.isEV) {
+      if (nextGear === -1) { tone(520, 390, 0.09, 0.08, 'sine'); }
+      else if (nextGear === 0) { tone(440, 440, 0.07, 0.06, 'sine'); }
+      else { tone(580, 780, 0.09, 0.08, 'sine'); }
+      return;
+    }
+
+    const isUpshift = nextGear > prevGear && prevGear > 0;
+    const isDownshift = nextGear > 0 && prevGear > nextGear;
+    const isReverse = nextGear === -1;
+
+    if (prevGear !== 0) {
+      noiseBurst(2200, 4.5, 0.025, 0.075, 0);
+      tone(290, 170, 0.03, 0.055, 'triangle', 0);
+    }
+
+    noiseBurst(1350, 5.5, 0.035, 0.045, 0.03);
+
+    const latchDelay = prevGear === 0 ? 0.018 : (engKey === 'v10' || engKey === 'v12' || engKey === 'i6tt' ? 0.052 : 0.068);
+    tone(isReverse ? 145 : (engKey === 'v8' ? 140 : 185), 55, 0.075, 0.16, 'triangle', latchDelay);
+    noiseBurst(isReverse ? 1100 : 1850, 3.8, 0.045, 0.12, latchDelay, 'bandpass', 720);
+
+    if (isReverse) {
+      tone(680, 520, 0.09, 0.045, 'sawtooth', latchDelay + 0.02);
+    }
+
+    if (isUpshift && rpm > 4100) {
+      if (engKey === 'i6tt') {
+        tone(170, 82, 0.085, 0.15, 'sawtooth', latchDelay + 0.01);
+        noiseBurst(640, 2.1, 0.065, 0.14, latchDelay + 0.02);
+        noiseBurst(420, 2.3, 0.05, 0.11, latchDelay + 0.095);
+        playTurboBlowOff(latchDelay + 0.015);
+      } else if (engKey === 'v8') {
+        tone(105, 38, 0.11, 0.18, 'sawtooth', latchDelay + 0.015);
+        noiseBurst(240, 1.2, 0.10, 0.16, latchDelay + 0.015, 'lowpass', 85);
+      } else if (engKey === 'v10') {
+        tone(240, 95, 0.06, 0.13, 'sawtooth', latchDelay + 0.01);
+        noiseBurst(1250, 2.0, 0.05, 0.13, latchDelay + 0.01);
+      } else if (engKey === 'v12') {
+        tone(280, 110, 0.06, 0.12, 'sawtooth', latchDelay + 0.01);
+        noiseBurst(880, 2.2, 0.05, 0.11, latchDelay + 0.01);
+        noiseBurst(760, 2.2, 0.045, 0.09, latchDelay + 0.07);
+        noiseBurst(620, 2.2, 0.045, 0.08, latchDelay + 0.13);
+      } else if (engKey === 'v6') {
+        noiseBurst(380, 1.5, 0.06, 0.10, latchDelay + 0.02, 'lowpass', 140);
+        playTurboBlowOff(latchDelay + 0.015);
+      }
+    }
+
+    if (isDownshift && speed > 22) {
+      const blipStart = 110 * eng.pitch;
+      const blipEnd = 225 * eng.pitch;
+      tone(blipStart, blipEnd, 0.11, 0.09, 'sawtooth', latchDelay + 0.02);
+      noiseBurst(520, 1.7, 0.09, 0.08, latchDelay + 0.02, 'lowpass', 220);
+      if (engKey === 'i6tt') noiseBurst(620, 2.4, 0.05, 0.09, latchDelay + 0.11);
+    }
+  }
+
+  function sound() {
+    if (!audio) return;
+    const now = audio.currentTime;
+    const cranking = !eng.isEV && coldStartTimer > 1.63;
+    const coldBoost = (!eng.isEV && !cranking && coldStartTimer > 0) ? (coldStartTimer / 1.63) : 0;
+
+    if (eng.isEV) {
+      eg.gain.setTargetAtTime(0, now, 0.05);
+      const spdAbs = Math.abs(speed);
+      const active = engineOn && state === 'driving';
+      const baseWhine = 115 + spdAbs * 4.4 + (throttle ? 48 : 0) - (brake && spdAbs > 8 ? 35 : 0);
+      whineOsc.frequency.setTargetAtTime(baseWhine, now, 0.04);
+      whineOsc2.frequency.setTargetAtTime(baseWhine * 2.02, now, 0.04);
+      const evVol = active
+        ? clamp((spdAbs / 240) * 0.09 + (throttle ? 0.045 : 0) + (brake && spdAbs > 6 ? 0.032 : 0) + (nitroOn ? 0.04 : 0), 0, 0.16)
+        : 0;
+      whineGain.gain.setTargetAtTime(spdAbs > 0.8 || throttle ? evVol : 0, now, 0.05);
+    } else {
+      const lopeWobble = (eng.lope > 0 && rpm < 1450) ? Math.sin(sirenClock * 26) * 0.06 * eng.lope : 0;
+      const f = Math.max(18, (rpm / 60) * 5 * eng.pitch * (1 + lopeWobble));
+      for (let i = 0; i < 4; i++) {
+        osc[i].o.frequency.setTargetAtTime(f * eng.ratios[i], now, 0.035);
+        osc[i].g.gain.setTargetAtTime(eng.gains[i], now, 0.05);
+      }
+
+      audio.filter.frequency.setTargetAtTime(
+        eng.filterBase + rpm * eng.filterGain + throttle * 720 + (nitroOn ? 460 : 0) + coldBoost * 240,
+        now, 0.06
+      );
+
+      if (eng.raspFreq > 0) {
+        raspFilter.frequency.setTargetAtTime(eng.raspFreq + (rpm / eng.redline) * 420, now, 0.06);
+        raspGain.gain.setTargetAtTime(0.18 + throttle * 0.28, now, 0.06);
+      } else {
+        raspGain.gain.setTargetAtTime(0, now, 0.06);
+      }
+
+      const activeVol = (engineOn && state === 'driving' && !cranking)
+        ? 0.055 + throttle * 0.095 + (rpm / eng.redline) * 0.055 + coldBoost * 0.045
+        : 0;
+      eg.gain.setTargetAtTime(activeVol, now, 0.06);
+
+      if (eng.turbo > 0 && engineOn && state === 'driving' && !cranking) {
+        const spool = clamp((rpm - 2200) / (eng.redline - 2200), 0, 1) * (throttle ? 1 : 0.25);
+        const turboFreq = 1100 + spool * 2100;
+        whineOsc.frequency.setTargetAtTime(turboFreq, now, 0.08);
+        whineOsc2.frequency.setTargetAtTime(turboFreq * 1.5, now, 0.08);
+        whineGain.gain.setTargetAtTime(spool * eng.turbo, now, 0.08);
+      } else {
+        whineGain.gain.setTargetAtTime(0, now, 0.06);
+      }
+    }
+
+    const screechAmt = (state === 'driving' && Math.abs(smoothSteer) > 0.6 && Math.abs(speed) > 80)
+      ? clamp((Math.abs(speed) - 75) / 140, 0, 1) * (weather === 'rain' ? 0.05 : 0.085)
+      : 0;
+    screechGain.gain.setTargetAtTime(screechAmt, now, 0.06);
+    screechFilter.frequency.setTargetAtTime(1250 + Math.abs(speed) * 2.5, now, 0.08);
+
+    nosGain.gain.setTargetAtTime(nitroOn && state === 'driving' ? 0.16 : 0, now, 0.05);
+
+    if (policeActive && state === 'driving') {
+      const wail = 640 + Math.sin(sirenClock * 7.5) * 210;
+      sirenOsc.frequency.setTargetAtTime(wail, now, 0.04);
+      sirenGain.gain.setTargetAtTime(0.055, now, 0.08);
+    } else {
+      sirenGain.gain.setTargetAtTime(0, now, 0.08);
+    }
+  }
+
+  /* --- Helpers --- */
+  function message(t) { msg.textContent = t; }
+  function isClutchDown() { return clutch || clutchLatched; }
+
+  function getZone() {
+    const cycle = Math.floor(distance) % 900;
+    if (cycle >= 300 && cycle < 480) return 'tunnel';
+    if (cycle >= 640 && cycle < 820) return 'bridge';
+    return 'highway';
+  }
+
+  function overlayShow(title, txt, btn, showSetup = false) {
+    $('overlayTitle').textContent = title;
+    $('overlayText').innerHTML = txt;
+    $('mainButton').textContent = btn;
+    $('setupControls').style.display = showSetup ? 'block' : 'none';
+    overlay.classList.remove('hidden');
+  }
+
+  function updateGearUI() {
+    const isEV = !!eng.isEV;
+    const gTxt = isEV
+      ? 'EV DRIVE: ' + gn(gear)
+      : transmission === 'auto'
+        ? (gear > 0 ? 'AUTO: D' + gear : 'AUTO: ' + gn(gear))
+        : 'GEAR: ' + gn(gear);
+    const cTxt = isEV
+      ? 'DIRECT DRIVE'
+      : transmission === 'auto'
+        ? 'AUTO SHIFT'
+        : (autoClutch ? 'AUTO-CLUTCH' : isClutchDown() ? 'CLUTCH DOWN' : 'CLUTCH UP');
+
+    $('gearReadout').textContent = `${gTxt} · ${cTxt}`;
+    $('shifterTag').textContent = isEV ? gn(gear) : (transmission === 'auto' && gear > 0 ? 'D' + gear : gn(gear));
+    $('shifterKnobTxt').textContent = gn(gear);
+
+    document.querySelectorAll('.gear-btn').forEach(b => {
+      const gv = Number(b.dataset.gear);
+      b.classList.toggle('selected', gv === gear);
+      b.disabled = isEV && gv > 1;
+    });
+
+    [-1, 0, 1, 2, 3, 4, 5].forEach(g => {
+      const node = $('gNode' + g);
+      const txt = $('gTxt' + g);
+      if (!node || !txt) return;
+      const isAct = gear === g;
+      node.classList.toggle('active', isAct && g !== -1);
+      node.classList.toggle('rev-active', isAct && g === -1);
+      txt.classList.toggle('active', isAct);
+    });
+  }
+
+  function selectEngine(key, fromCar = false) {
+    engKey = key;
+    eng = ENGINES[key];
+
+    if (key === 'ev' && carKey !== 'tesla' && !fromCar) {
+      carKey = 'tesla';
+      car = CARS.tesla;
+      document.querySelectorAll('#carPick button').forEach(b => b.classList.toggle('selected', b.dataset.car === 'tesla'));
+    } else if (key !== 'ev' && carKey === 'tesla' && !fromCar) {
+      carKey = 'super';
+      car = CARS.super;
+      document.querySelectorAll('#carPick button').forEach(b => b.classList.toggle('selected', b.dataset.car === 'super'));
+    }
+
+    document.querySelectorAll('#enginePick button').forEach(b => {
+      b.classList.toggle('selected', b.dataset.eng === key);
+    });
+
+    $('fuelHeatLabel').textContent = eng.isEV ? 'BATTERY · HEAT' : 'FUEL · HEAT';
+    $('rpmLabel').textContent = eng.isEV ? 'MOTOR RPM' : 'ENGINE RPM';
+    $('fuelBadge').textContent = eng.isEV ? '⚡ LOW BATT' : '⛽ LOW FUEL';
+    $('coldBadge').textContent = eng.isEV ? '⚡ EV READY' : '❄ COLD START';
+
+    if (eng.isEV) {
+      setTransmission('auto', true);
+      $('pickManual').disabled = true;
+      $('transBtn').disabled = true;
+    } else {
+      $('pickManual').disabled = false;
+      $('transBtn').disabled = false;
+      setTransmission(prevTransmission, true);
+    }
+
+    renderCarPreview(carKey);
+    renderEnginePreview(engKey);
+    updateGearUI();
+    if (!fromCar) message(`ENGINE: ${eng.name} (${eng.desc})`);
+  }
+
+  function selectCar(key) {
+    carKey = key;
+    car = CARS[key];
+    document.querySelectorAll('#carPick button').forEach(b => {
+      b.classList.toggle('selected', b.dataset.car === key);
+    });
+    selectEngine(car.defaultEng, true);
+    message(`VEHICLE: ${car.name} + ${eng.name} (TOP ${topSpeedForGear(5)} KM/H)`);
+  }
+
+  function setTransmission(mode, silent = false) {
+    if (eng.isEV) {
+      mode = 'auto';
+    } else {
+      prevTransmission = mode;
+    }
+    transmission = mode;
+    const isAuto = mode === 'auto';
+    $('transBtn').textContent = eng.isEV ? 'TRANS: EV 1-SPD' : ('TRANS: ' + (isAuto ? 'AUTO' : 'MANUAL'));
+    $('pickManual').classList.toggle('selected', !isAuto);
+    $('pickAuto').classList.toggle('selected', isAuto);
+    $('gearboxLabel').textContent = eng.isEV
+      ? 'TESLA EV DIRECT DRIVE (R / N / D)'
+      : isAuto ? 'AUTOMATIC TRANSMISSION (R / N / D)' : 'MANUAL GEAR SELECTOR';
+    $('clutchAssistBtn').disabled = isAuto;
+    $('mobileShiftRow').classList.toggle('hidden', isAuto);
+    $('pedalClutchCol').classList.toggle('disabled', isAuto);
+
+    if (isAuto) {
+      clutch = false;
+      clutchLatched = false;
+      $('touchClutch').classList.remove('active');
+      if (state === 'stalled' && fuel > 0) {
+        engineOn = true; state = 'driving'; coldStartTimer = eng.isEV ? 0.7 : 2.15; stall = 0;
+        playColdStart();
+      }
+      if (state === 'driving' && gear === 0) {
+        const prev = gear;
+        gear = 1;
+        queueShifterPath(prev, gear);
+      }
+    }
+    updateGearUI();
+    if (!silent) {
+      message(eng.isEV
+        ? 'TESLA EV DIRECT DRIVE — INSTANT TORQUE, NO SHIFTING REQUIRED.'
+        : isAuto
+          ? 'AUTOMATIC MODE — HOLD GAS TO DRIVE, BRAKE TO STOP/REVERSE.'
+          : 'MANUAL MODE — HOLD SHIFT/CLUTCH TO CHANGE GEARS.');
+    }
+  }
+
+  function toggleGhost(forceVal) {
+    ghostMode = typeof forceVal === 'boolean' ? forceVal : !ghostMode;
+    $('ghostBadge').classList.toggle('on', ghostMode);
+    cockpit.classList.toggle('ghost', ghostMode);
+    $('cheatBtn').classList.toggle('ghost-on', ghostMode);
+    $('cheatBtn').textContent = ghostMode ? 'CHEAT: RUN' : 'CHEAT';
+    if (ghostMode) {
+      tone(440, 880, 0.14, 0.1, 'triangle');
+      tone(660, 1100, 0.18, 0.08, 'sine');
+      haptic([20, 30, 20]);
+      message('CHEAT "RUN" ACTIVATED — GHOST MODE ON! PHASE THROUGH ALL OBSTACLES.');
+    } else {
+      tone(660, 330, 0.14, 0.09, 'triangle');
+      message('GHOST MODE OFF — COLLISIONS RESTORED.');
+    }
+  }
+
+  function cycleWeather() {
+    const idx = (WEATHERS.indexOf(weather) + 1) % WEATHERS.length;
+    weather = WEATHERS[idx];
+    $('weatherBtn').textContent = 'WEATHER: ' + weather.toUpperCase();
+    updateEnvLabel();
+    message('WEATHER SET TO ' + weather.toUpperCase() + (weather === 'rain' ? ' — WIPERS ON, SLIPPERY ROAD.' : weather === 'fog' ? ' — LOW VISIBILITY.' : '.'));
+  }
+
+  function updateEnvLabel() {
+    $('envLabel').textContent = `${weather.toUpperCase()} · ${nightMode ? 'NIGHT' : 'DAYLIGHT'}`;
+  }
+
+  function start() {
+    audioInit();
+    engineOn = true;
+    state = 'driving';
+    coldStartTimer = eng.isEV ? 0.9 : 2.15;
+    rpm = eng.isEV ? 0 : 320;
+    if ((transmission === 'auto' || eng.isEV) && gear === 0) {
+      queueShifterPath(0, 1);
+      gear = 1;
+    }
+    updateGearUI();
+    overlay.classList.add('hidden');
+    $('state').textContent = `${car.name} · ${eng.short}`;
+    $('pip').style.background = 'var(--accent)';
+    playColdStart();
+    haptic([25, 45, 35]);
+    message(eng.isEV
+      ? `TESLA EV ONLINE — Instant torque in D! Hold GAS for Plaid launch!`
+      : transmission === 'auto'
+        ? `COLD START — ${car.name} (${eng.short}) roaring in AUTO (D1)!`
+        : `COLD START — ${car.name} (${eng.short}) fired up! Hold SHIFT/CLUTCH, slot 1st gear!`);
+  }
+
+  function setGear(g, silent = false) {
+    if (state === 'crashed' || state === 'paused' || state === 'ready') return;
+    if (eng.isEV && g > 1) g = 1;
+    if (g === gear) return;
+
+    if (transmission === 'auto' || eng.isEV) {
+      if (g === -1 && speed > 5) {
+        if (!silent) message('SLOW DOWN BELOW 5 KM/H BEFORE SELECTING REVERSE.');
+        return;
+      }
+      if (g > 0 && speed < -5) {
+        if (!silent) message('COME TO A STOP BEFORE SHIFTING INTO DRIVE.');
+        return;
+      }
+      const prev = gear;
+      gear = g > 0 ? (eng.isEV ? 1 : clamp(g, 1, 5)) : g;
+      queueShifterPath(prev, gear);
+      updateGearUI();
+      if (!silent) {
+        playGearShiftSound(prev, gear);
+        haptic(14);
+      }
+      return;
+    }
+
+    if (!autoClutch && !isClutchDown()) {
+      if (!silent) {
+        message('GEAR GRIND! HOLD SHIFT (OR TAP CLUTCH) TO SHIFT CLEANLY.');
+        playGearGrind();
+        haptic([20, 20, 20]);
+      }
+      return;
+    }
+    if (g === -1 && Math.abs(speed) > 5) {
+      if (!silent) {
+        message('SLOW DOWN BELOW 5 KM/H BEFORE SELECTING REVERSE.');
+        playGearGrind();
+      }
+      return;
+    }
+    if (g > 0 && speed > topSpeedForGear(g) * 1.18) {
+      if (!silent) {
+        message('SPEED TOO HIGH FOR GEAR ' + g + ' — BRAKE FIRST.');
+        playGearGrind();
+      }
+      return;
+    }
+
+    const prev = gear;
+    if (autoClutch) autoClutchDip = 0.24;
+    if (!silent) playGearShiftSound(prev, g);
+
+    gear = g;
+    queueShifterPath(prev, gear);
+    stall = 0;
+    if (clutchLatched) {
+      clutchLatched = false;
+      $('touchClutch').classList.remove('active');
+      playClutchSound(false);
+    }
+    updateGearUI();
+    if (!silent) {
+      haptic(16);
+      message('GEAR ' + gn(g) + ' ENGAGED.' + (autoClutch ? '' : ' RELEASE CLUTCH SMOOTHLY.'));
+    }
+  }
+
+  /* --- Traffic & Pickups Spawner --- */
+  function spawnObs() {
+    const lanes = [-1, 0, 1];
+    const nearFar = obs.filter(o => o.dist > 82 && !o.pickup);
+    const blocked = new Set(nearFar.map(o => o.lane));
+    let pool = lanes.filter(l => !blocked.has(l));
+    if (pool.length <= 1) pool = lanes;
+    const lane = pool[Math.floor(Math.random() * pool.length)];
+
+    let kind, vel;
+    if (policeActive && Math.random() < 0.34) {
+      kind = 'policeBar'; vel = 0;
+    } else if (lane === -1 && Math.random() < 0.72) {
+      kind = 'oncoming'; vel = -(52 + Math.random() * 32);
+    } else if (Math.random() < 0.65) {
+      kind = 'car'; vel = 36 + Math.random() * 38;
+    } else {
+      kind = Math.random() < 0.5 ? 'cone' : 'barrier'; vel = 0;
+    }
+
+    obs.push({ kind, lane, vel, dist: 112 + Math.random() * 32, passed: false, phased: false, pickup: false });
+  }
+
+  function spawnPickup() {
+    const lanes = [-1, 0, 1];
+    const busy = new Set(obs.filter(o => o.dist > 85).map(o => o.lane));
+    const pool = lanes.filter(l => !busy.has(l));
+    const lane = (pool.length ? pool : lanes)[Math.floor(Math.random() * (pool.length ? pool.length : lanes.length))];
+    const kind = fuel < 55 || Math.random() < 0.55 ? 'fuel' : 'star';
+    obs.push({ kind, lane, vel: 0, dist: 115 + Math.random() * 20, passed: false, phased: false, pickup: true });
+  }
+
+  function reset() {
+    state = 'ready';
+    gear = 0; speed = 0; rpm = 0; distance = 0; lateral = 0;
+    clutch = false; clutchLatched = false; engineOn = false;
+    throttle = 0; prevThrottle = 0; brake = 0; steerInput = 0; smoothSteer = 0;
+    coldStartTimer = 0; autoClutchDip = 0;
+    knobX = 70; knobY = 56; knobQueue = [];
+    $('shifterKnobGroup').setAttribute('transform', 'translate(70, 56)');
+    stall = 0; scroll = 0; spawn = 0; pickupSpawn = 0;
+    nearMisses = 0; starBonus = 0; scoreMult = 1; autoShiftCd = 0;
+    nitro = 50; nitroOn = false; fuel = 100;
+    heat = 0; policeActive = false; evadeTimer = 0;
+    obs.length = 0;
+    spawnObs();
+    obs[0].dist = 80;
+    spawnObs();
+
+    updateGearUI();
+    $('state').textContent = 'SYSTEM READY';
+    $('pip').style.background = '#d4b66b';
+    $('touchClutch').classList.remove('active');
+    cockpit.classList.remove('redline', 'offroad', 'nos-on', 'police-flash-r', 'police-flash-b');
+    topBar.classList.remove('police-red', 'police-blue');
+    $('policeBadge').classList.remove('on');
+    $('nosBadge').classList.remove('on');
+    $('fuelBadge').classList.remove('on');
+    $('coldBadge').classList.remove('on');
+
+    overlayShow(
+      'GARAGE — BUILD YOUR RIDE',
+      'Pick any car &amp; engine (<b>V6, V8, V10, V12, BMW M4 I6-TT, or Tesla EV</b>) with custom sounds &amp; 2D previews. Cheat: type <b>run</b> for Ghost Mode.',
+      'START ENGINE',
+      true
+    );
+    message('Choose your vehicle & engine, then press START ENGINE.');
+  }
+
+  function crash(reason = 'COLLISION') {
+    state = 'crashed';
+    speed = 0;
+    nitroOn = false;
+    engineOn = false;
+    coldStartTimer = 0;
+    const totalScore = Math.floor(distance) + nearMisses * 50 + starBonus;
+    best = Math.max(best, Math.floor(distance));
+    try { localStorage.setItem('asciiSuperCarBest', best); } catch {}
+    $('state').textContent = reason;
+    $('pip').style.background = 'var(--danger)';
+    cockpit.classList.add('redline');
+    topBar.classList.remove('police-red', 'police-blue');
+    tone(180, 26, 0.65, 0.5, 'sawtooth');
+    tone(920, 70, 0.42, 0.3, 'square');
+    haptic([80, 40, 140]);
+    overlayShow(
+      reason === 'OUT OF FUEL' ? (eng.isEV ? 'BATTERY DEPLETED — RUN OVER' : 'OUT OF FUEL — RUN OVER') : 'CRASH — RUN OVER',
+      `Ride: <b>${car.name} (${eng.short})</b> · Distance: <b>${Math.floor(distance)} m</b><br>Score: <b>${totalScore}</b> · Near Misses: <b>${nearMisses}</b> · Best: <b>${Math.floor(best)} m</b>`,
+      'RESTART RUN',
+      true
+    );
+  }
+
+  /* --- ASCII Sprites --- */
+  function spr(k, t) {
+    if (k === 'fuel') {
+      const tag = eng.isEV ? '[+E+]' : '[+F+]';
+      return t > 0.45 ? [' .-----. ', ` |${tag}| `, ' \'-----\' '] : [tag];
+    }
+    if (k === 'star') return t > 0.45 ? ['  .\\*/.  ', ' [*2X*]  ', '  \'/*\\\'  '] : ['[*2*]'];
+    if (k === 'oncoming') {
+      if (t > 0.65) return [
+        '   .-----------.   ',
+        '  /  _________  \\  ',
+        ' [(O)=========(O)] ',
+        ' |  [#########]  | ',
+        ' \'--[==]---[==]--\' '
+      ];
+      if (t > 0.34) return ['  .-------.  ', ' [(O)===(O)] ', '  \'-------\'  '];
+      return t > 0.16 ? ['(O=O)'] : ['oo'];
+    }
+    if (k === 'car') {
+      if (t > 0.72) return [
+        '    .---------.    ',
+        '  .\'  _     _  \'.  ',
+        ' /   (_)   (_)   \\ ',
+        '[=|  .-------.  |=]',
+        '  | |  _____  | |  ',
+        ' .\'-\'---------\'-. ',
+        ' | [===========] | ',
+        '  \'-------------\'  '
+      ];
+      if (t > 0.38) return [' .-------. ', '/ (_) (_) \\', '[=|.---.|=]', " '-------' "];
+      return t > 0.18 ? [' .-. ', '[o_o]'] : ['m'];
+    }
+    if (k === 'policeBar') {
+      return t > 0.45
+        ? ['|*=*=POLICE=*=*|', '|=#=#=#=#=#=#=#|', '  ||        ||  ']
+        : t > 0.22 ? ['[*=POL=*]', ' ||   || '] : ['=*='];
+    }
+    if (k === 'cone') {
+      return t > 0.48 ? ['   ^   ', '  /#\\  ', ' /___\\ '] : t > 0.22 ? [' /\\ ', '/__\\'] : ['^'];
+    }
+    return t > 0.48 ? ['|#=#=#=#=#=#=#|', '|=#=#=#=#=#=#=|', '  ||       ||  '] : t > 0.22 ? ['[#=#=#=#]', '  ||   ||'] : ['='];
+  }
+
+  /* --- Renderer --- */
+  function render() {
+    const g = Array.from({ length: H }, () => Array(W).fill(' '));
+    const cs = [], hs = [];
+    const zone = getZone();
+    const isTunnel = zone === 'tunnel';
+    const isBridge = zone === 'bridge';
+    const visDist = weather === 'fog' ? 62 : 138;
+
+    for (let y = 0; y < H; y++) {
+      const t = (y + 1) / H;
+      const h = Math.round(2 + t * 25);
+      const curve = Math.sin((distance + scroll * 0.4) / 90) * 10 * (1 - t) * (1 - t);
+      const c = Math.round(MID - lateral * 12 * t + curve) + (y > H - 4 ? shake : 0);
+      const l = c - h, r = c + h, d = Math.round(h / 3);
+      const stripe = (Math.floor((1 / t) * 3 - scroll * 0.18) & 1) === 0;
+      cs.push(c); hs.push(h);
+
+      for (let x = 0; x < W; x++) {
+        if (isTunnel && (x < l - 1 || x > r + 1)) {
+          g[y][x] = (y + Math.floor(scroll * 0.4)) % 3 === 0 ? '#' : ':';
+          continue;
+        }
+        if (isTunnel && y < 3 && x >= l && x <= r) {
+          g[y][x] = (y === 1 && Math.abs(x - c) < 4 && stripe) ? '=' : '#';
+          continue;
+        }
+        if (isBridge && (x === l - 2 || x === r + 2)) {
+          g[y][x] = stripe ? 'X' : '|';
+          continue;
+        }
+        if (isBridge && (x < l - 3 || x > r + 3) && (x + y + Math.floor(scroll * 0.2)) % 6 === 0) {
+          g[y][x] = '~';
+          continue;
+        }
+
+        if (x === l || x === r) g[y][x] = isBridge ? '#' : '|';
+        else if (stripe && t > 0.17 && (x === c - d || x === c + d)) g[y][x] = ':';
+        else if (!isBridge && !isTunnel && stripe && t > 0.15 && (x === l - 2 || x === r + 2)) g[y][x] = nightMode ? '+' : 'i';
+        else if ((nightMode || isTunnel) && y > 7 && x > l && x < r && Math.abs(x - MID) < (y - 6) * 2.3 && ((x + y) % 5 === 0)) g[y][x] = '.';
+      }
+
+      if (!isTunnel && !isBridge && y % 3 === 0 && y > 1) {
+        if (l - 5 >= 0) g[y][l - 5] = nightMode ? '.' : '*';
+        if (r + 5 < W)  g[y][r + 5] = nightMode ? '.' : '*';
+      }
+
+      if (weather === 'fog' && y < 6) {
+        for (let x = 0; x < W; x++) {
+          if (g[y][x] === ' ' && (x + y * 3 + Math.floor(scroll)) % 7 === 0) g[y][x] = y < 3 ? '~' : '.';
+        }
+      }
+    }
+
+    obs.filter(o => o.dist > -5 && o.dist < visDist).sort((a, b) => b.dist - a.dist).forEach(o => {
+      const t = 1 / (1 + Math.max(0, o.dist) / 12);
+      const row = clamp(Math.round(t * (H - 1)), 0, H - 1);
+      const col = Math.round(cs[row] + o.lane * hs[row] * 0.82);
+      const s = spr(o.kind, t);
+      s.forEach((line, j) => {
+        const y = row - s.length + 1 + j;
+        if (y < 0 || y >= H) return;
+        const st = col - Math.floor(line.length / 2);
+        for (let k = 0; k < line.length; k++) {
+          const x = st + k;
+          if (x >= 0 && x < W && line[k] !== ' ') g[y][x] = line[k];
+        }
+      });
+    });
+
+    if (weather === 'rain' && !isTunnel) {
+      const phase = Math.floor(wiperClock * 18);
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          if ((x * 7 + y * 13 + phase * 5) % 41 === 0 && g[y][x] === ' ') g[y][x] = '/';
+        }
+      }
+      const wAng = Math.sin(wiperClock * 5.2);
+      const wChar = wAng < -0.35 ? '\\' : wAng > 0.35 ? '/' : '|';
+      const wShift = Math.round(wAng * 4);
+      [16, 48].forEach(baseX => {
+        for (let wy = 0; wy < 4; wy++) {
+          const y = H - 1 - wy;
+          const x = clamp(baseX + Math.round((wShift * wy) / 3), 0, W - 1);
+          g[y][x] = wChar;
+        }
+      });
+    }
+
+    if (nitroOn && state === 'driving') {
+      const sp = Math.floor(scroll * 3);
+      for (let y = 2; y < H; y++) {
+        if ((y + sp) % 2 === 0) {
+          g[y][1] = '\\'; g[y][3] = '/';
+          g[y][W - 2] = '/'; g[y][W - 4] = '\\';
+        }
+      }
+    }
+
+    if (state === 'crashed') {
+      for (let y = 5; y < H; y++) {
+        const rad = Math.min(20, (y - 4) * 3);
+        for (let x = MID - rad; x <= MID + rad; x++) {
+          if (x >= 0 && x < W && Math.random() < 0.24) g[y][x] = '*#%+x@'[Math.floor(Math.random() * 6)];
+        }
+      }
+    }
+
+    const mirW = 28;
+    const mirRow = Array(mirW).fill(' ');
+    mirRow[Math.floor(mirW / 2) - 5] = ':';
+    mirRow[Math.floor(mirW / 2) + 5] = ':';
+
+    obs.filter(o => !o.pickup && o.dist < -2 && o.dist > -26).forEach(o => {
+      const mx = clamp(Math.round(mirW / 2 + o.lane * 8), 2, mirW - 3);
+      const sym = o.dist > -10 ? '[o_o]' : 'o_o';
+      const st = mx - Math.floor(sym.length / 2);
+      for (let i = 0; i < sym.length; i++) {
+        if (st + i >= 0 && st + i < mirW) mirRow[st + i] = sym[i];
+      }
+    });
+
+    if (policeActive) {
+      const pSym = (Math.floor(sirenClock * 8) & 1) === 0 ? '*[POL]*' : '+[POL]+';
+      const px = clamp(Math.round(mirW / 2 - lateral * 4), 4, mirW - 5);
+      const st = px - Math.floor(pSym.length / 2);
+      for (let i = 0; i < pSym.length; i++) {
+        if (st + i >= 0 && st + i < mirW) mirRow[st + i] = pSym[i];
+      }
+    }
+
+    const pad = s => ' '.repeat(Math.max(0, Math.floor((W - s.length) / 2))) + s;
+    const mir1 = '.--------[ REARVIEW ]--------.';
+    const mir2 = '|' + mirRow.join('') + '|';
+    const mir3 = '\'----------------------------\'';
+
+    const sky = isTunnel
+      ? '#############  TUNNEL  ·  LIGHTS ON  #############'
+      : isBridge
+        ? '===|\\/\\|===  SUSPENSION BRIDGE  ===|/\\/|==='
+        : nightMode
+          ? '  .  *    .   ( )   NIGHT HIGHWAY   .    *   .  '
+          : '     /\\  _   . . .  HIGHWAY AHEAD  . . .   _  /\\     ';
+
+    const wTilt = smoothSteer < -0.25 ? 'L' : smoothSteer > 0.25 ? 'R' : 'C';
+    const wheelMid = wTilt === 'L' ? ' ( \\O  ) ' : wTilt === 'R' ? ' (  O/ ) ' : ' ( -O- ) ';
+    const gTag = eng.isEV ? gn(gear) : (transmission === 'auto' ? (gear > 0 ? 'D' + gear : gn(gear)) : gn(gear));
+    const statusTag = ghostMode ? '[GHOST]' : nitroOn ? '[!NOS!]' : brake ? (eng.isEV ? '[REGEN]' : '[BRAKE]') : throttle ? (eng.isEV ? '[PLAID]' : '[THROT]') : '[COAST]';
+    const fuelSym = eng.isEV ? 'B' : 'F';
+
+    const dash1 = `___/  .---.  \\___  [${gTag} | ${String(Math.round(speed)).padStart(3, ' ')} KM/H]`;
+    const dash2 = `|   ${wheelMid}   |  ${statusTag} ${fuelSym}:${String(Math.round(fuel)).padStart(3, ' ')}%`;
+    const dash3 = `\\___  '---'  ___/`;
+
+    scene.textContent = [
+      pad(mir1), pad(mir2), pad(mir3), pad(sky),
+      ...g.map(r => r.join('')),
+      pad(dash1), pad(dash2), pad(dash3)
+    ].join('\n');
+  }
+
+  /* --- Update Real-Time Pedals, Analog Gauges & H-Shifter --- */
+  function updateCluster(dt) {
+    const wantClutch = (state === 'driving' && !eng.isEV && transmission === 'manual' && (isClutchDown() || autoClutchDip > 0)) ? 1 : 0;
+    const wantBrake = state === 'driving' ? brake : 0;
+    const wantGas = state === 'driving' ? throttle : 0;
+
+    const pLerp = Math.min(1, dt * 18);
+    pedalClutchPos += (wantClutch - pedalClutchPos) * pLerp;
+    pedalBrakePos  += (wantBrake  - pedalBrakePos)  * pLerp;
+    pedalGasPos    += (wantGas    - pedalGasPos)    * pLerp;
+
+    const applyPedal = (colId, padId, fillId, val) => {
+      $(colId).classList.toggle('pressed', val > 0.15);
+      $(padId).style.transform = `translateY(${(val * 10).toFixed(1)}px) rotateX(${(val * 26).toFixed(1)}deg) scaleY(${(1 - val * 0.12).toFixed(3)})`;
+      $(fillId).style.height = (val * 100).toFixed(0) + '%';
+    };
+    applyPedal('pedalClutchCol', 'pedalClutchPad', 'pedalClutchFill', pedalClutchPos);
+    applyPedal('pedalBrakeCol',  'pedalBrakePad',  'pedalBrakeFill',  pedalBrakePos);
+    applyPedal('pedalGasCol',    'pedalGasPad',    'pedalGasFill',    pedalGasPos);
+
+    const activeNames = [];
+    if (wantClutch) activeNames.push('CLU');
+    if (wantBrake) activeNames.push('BRK');
+    if (wantGas) activeNames.push('GAS');
+    $('pedalStatus').textContent = activeNames.length ? activeNames.join('+') : 'IDLE';
+
+    const gLerp = Math.min(1, dt * 14);
+    gaugeSpeedSmooth += (Math.abs(speed) - gaugeSpeedSmooth) * gLerp;
+    gaugeRpmSmooth   += (rpm - gaugeRpmSmooth) * gLerp;
+
+    const spdDeg = -130 + clamp(gaugeSpeedSmooth / 320, 0, 1) * 260;
+    const rpmDeg = -130 + clamp(gaugeRpmSmooth / 8000, 0, 1) * 260;
+    $('speedNeedle').setAttribute('transform', `rotate(${spdDeg.toFixed(1)} 70 70)`);
+    $('rpmNeedle').setAttribute('transform', `rotate(${rpmDeg.toFixed(1)} 70 70)`);
+
+    if (knobQueue.length > 0) {
+      const target = knobQueue[0];
+      const dx = target.x - knobX;
+      const dy = target.y - knobY;
+      const dist = Math.hypot(dx, dy);
+      const step = dt * 520;
+      if (dist <= step) {
+        knobX = target.x; knobY = target.y;
+        knobQueue.shift();
+      } else {
+        knobX += (dx / dist) * step;
+        knobY += (dy / dist) * step;
+      }
+      $('shifterKnobGroup').setAttribute('transform', `translate(${knobX.toFixed(1)}, ${knobY.toFixed(1)})`);
+    }
+  }
+
+  function hud() {
+    const totalScore = Math.floor(distance) + nearMisses * 50 + starBonus;
+    $('speed').textContent = Math.round(speed);
+    $('rpm').textContent = Math.round(rpm);
+    $('nosVal').textContent = Math.round(nitro);
+    $('fuelVal').textContent = Math.round(fuel);
+    $('heatVal').textContent = Math.round(heat);
+    $('distance').textContent = Math.floor(distance);
+    $('score').textContent = totalScore;
+    $('best').textContent = `BEST: ${Math.floor(best)} M · ${nearMisses}× NM`;
+
+    const maxSpd = topSpeedForGear(5) + 55;
+    $('speedBar').style.width = clamp((Math.abs(speed) / maxSpd) * 100, 0, 100) + '%';
+    $('rpmBar').style.width = clamp((rpm / eng.redline) * 100, 0, 100) + '%';
+    $('nosBar').style.width = clamp(nitro, 0, 100) + '%';
+    $('fuelBar').style.width = clamp(fuel, 0, 100) + '%';
+
+    const zone = getZone();
+    $('zoneLabel').textContent = zone === 'tunnel' ? 'TUNNEL SECTION · FPV' : zone === 'bridge' ? 'SUSPENSION BRIDGE · FPV' : 'OPEN HIGHWAY · FPV';
+    updateGearUI();
+
+    const redlining = !eng.isEV && transmission === 'manual' && engineOn && state === 'driving' && rpm > eng.redline * 0.89 && gear > 0 && gear < 5;
+    $('shiftBadge').classList.toggle('on', redlining);
+    $('nosBadge').classList.toggle('on', nitroOn);
+    $('fuelBadge').classList.toggle('on', fuel < 25 && !ghostMode);
+    $('policeBadge').classList.toggle('on', policeActive);
+    $('coldBadge').classList.toggle('on', coldStartTimer > 0 && state === 'driving');
+
+    const flashPhase = (Math.floor(sirenClock * 7) & 1) === 0;
+    topBar.classList.toggle('police-red', policeActive && state === 'driving' && flashPhase);
+    topBar.classList.toggle('police-blue', policeActive && state === 'driving' && !flashPhase);
+
+    cockpit.classList.toggle('nos-on', nitroOn && !ghostMode);
+    cockpit.classList.toggle('police-flash-r', policeActive && state === 'driving' && flashPhase && !ghostMode && !nitroOn);
+    cockpit.classList.toggle('police-flash-b', policeActive && state === 'driving' && !flashPhase && !ghostMode && !nitroOn);
+    cockpit.classList.toggle('redline', !ghostMode && !nitroOn && !policeActive && ((!eng.isEV && engineOn && rpm > eng.redline * 0.94) || state === 'crashed'));
+    cockpit.classList.toggle('offroad', !ghostMode && !nitroOn && state === 'driving' && Math.abs(lateral) > 1.28);
+  }
+
+  /* --- Main Simulation Loop --- */
+  function frame(now) {
+    const dt = Math.min(0.035, Math.max(0, (now - last) / 1000));
+    last = now;
+    wiperClock += dt;
+    sirenClock += dt;
+    if (hapticCd > 0) hapticCd -= dt;
+    if (autoClutchDip > 0) autoClutchDip = Math.max(0, autoClutchDip - dt);
+    if (cheatTimer > 0) {
+      cheatTimer -= dt;
+      if (cheatTimer <= 0) cheatBuf = '';
+    }
+    if (autoShiftCd > 0) autoShiftCd -= dt;
+
+    if (coldStartTimer > 0 && state === 'driving') {
+      coldStartTimer = Math.max(0, coldStartTimer - dt);
+      if (coldStartTimer === 0) $('state').textContent = `${car.name} · ${eng.short}`;
+    }
+
+    if (state === 'driving') {
+      throttle = (keys.has('w') || keys.has('arrowup')) ? 1 : 0;
+      brake    = (keys.has('s') || keys.has('arrowdown')) ? 1 : 0;
+
+      if (prevThrottle === 1 && throttle === 0 && engineOn && !eng.isEV && rpm > 4300) {
+        if (engKey === 'i6tt') {
+          noiseBurst(580, 2.3, 0.055, 0.10, 0.04);
+          noiseBurst(460, 2.2, 0.05, 0.08, 0.12);
+        } else if (engKey === 'v8') {
+          noiseBurst(260, 1.6, 0.07, 0.10, 0.05);
+        } else if (engKey === 'v12') {
+          noiseBurst(820, 2.2, 0.05, 0.08, 0.04);
+        }
+      }
+      prevThrottle = throttle;
+
+      const keySteer = (keys.has('a') || keys.has('arrowleft') ? -1 : 0) + (keys.has('d') || keys.has('arrowright') ? 1 : 0);
+      steerInput = keySteer !== 0 ? keySteer : (tiltEnabled ? tiltSteer : 0);
+
+      const steerLerp = weather === 'rain' ? 7.5 : 12;
+      smoothSteer += (steerInput - smoothSteer) * Math.min(1, dt * steerLerp);
+
+      const steerRate = (0.76 + Math.abs(speed) / 108) * car.steer;
+      lateral = clamp(lateral + smoothSteer * dt * steerRate, -1.55, 1.55);
+
+      const offRoad = Math.abs(lateral) > 1.28;
+      const isAuto = transmission === 'auto' || eng.isEV;
+      const clutchActive = !isAuto && !autoClutch && isClutchDown();
+
+      const wantNos = keys.has(' ');
+      nitroOn = wantNos && engineOn && throttle > 0 && gear > 0 && speed > 28 && nitro > 1;
+      if (nitroOn) nitro = Math.max(0, nitro - dt * 26);
+      else nitro = Math.min(100, nitro + dt * 1.6);
+
+      if (engineOn && !ghostMode) {
+        if (eng.isEV && brake && Math.abs(speed) > 10) {
+          fuel = Math.min(100, fuel + dt * 1.2);
+        } else {
+          const burn = (0.42 + throttle * 1.5 + (nitroOn ? 1.4 : 0) + Math.abs(speed) * 0.005) * car.fuelBurn;
+          fuel = Math.max(0, fuel - burn * dt);
+        }
+        if (fuel <= 0) {
+          engineOn = false;
+          nitroOn = false;
+          coldStartTimer = 0;
+          message(eng.isEV ? 'BATTERY EMPTY — COASTING TO A STOP!' : 'FUEL TANK EMPTY — COASTING TO A STOP!');
+        }
+      }
+      if (!engineOn && fuel <= 0 && Math.abs(speed) < 1.5) crash('OUT OF FUEL');
+
+      if (speed > 172 && !ghostMode) {
+        heat = Math.min(100, heat + dt * (8 + (speed - 172) * 0.14));
+        if (heat >= 100 && !policeActive) {
+          policeActive = true;
+          evadeTimer = 0;
+          haptic([40, 40, 40]);
+          message('🚨 POLICE CHASE! WATCH FOR ROADBLOCKS OR DROP BELOW 115 KM/H TO EVADE!');
+        }
+      } else {
+        heat = Math.max(0, heat - dt * (policeActive ? 3.5 : 6));
+      }
+      if (policeActive) {
+        if (speed < 115 || ghostMode) {
+          evadeTimer += dt;
+          if (evadeTimer > 6.5) {
+            policeActive = false;
+            heat = 20;
+            starBonus += 300;
+            tone(520, 920, 0.2, 0.1, 'triangle');
+            message('POLICE EVADED! +300 BONUS SCORE.');
+          }
+        } else {
+          evadeTimer = Math.max(0, evadeTimer - dt * 0.5);
+        }
+      }
+
+      if (isAuto && engineOn) {
+        if (gear === 0 && throttle) { queueShifterPath(0, 1); gear = 1; autoShiftCd = 0.35; }
+        if (gear >= 1 && brake && speed <= 0.6 && autoShiftCd <= 0) {
+          const prev = gear; gear = -1; autoShiftCd = 0.45;
+          queueShifterPath(prev, gear);
+          playGearShiftSound(prev, gear);
+        } else if (gear === -1 && throttle && speed >= -0.6 && autoShiftCd <= 0) {
+          const prev = gear; gear = 1; autoShiftCd = 0.45;
+          queueShifterPath(prev, gear);
+          playGearShiftSound(prev, gear);
+        }
+
+        if (!eng.isEV && gear >= 1 && autoShiftCd <= 0) {
+          if (gear < 5 && rpm > eng.redline * 0.87 && speed > topSpeedForGear(gear) * 0.84 && throttle) {
+            const prev = gear; gear++; autoShiftCd = 0.36;
+            queueShifterPath(prev, gear);
+            playGearShiftSound(prev, gear);
+            haptic(12);
+          } else if (gear > 1 && rpm < 2250 && speed < topSpeedForGear(gear - 1) * 0.72) {
+            const prev = gear; gear--; autoShiftCd = 0.36;
+            queueShifterPath(prev, gear);
+            playGearShiftSound(prev, gear);
+          }
+        }
+      }
+
+      const topForGear = gear > 0 ? topSpeedForGear(gear) + (nitroOn ? 52 : 0) : 30;
+
+      let idleBase = eng.idle;
+      if (!eng.isEV) {
+        if (coldStartTimer > 1.63) idleBase = 340 + Math.sin(sirenClock * 42) * 90;
+        else if (coldStartTimer > 0) {
+          const p = coldStartTimer / 1.63;
+          idleBase = eng.idle + p * p * 1450;
+        }
+      }
+
+      if (engineOn) {
+        if (eng.isEV) {
+          const targetRpm = clamp((Math.abs(speed) / topForGear) * 7400, 0, 7600);
+          rpm += (targetRpm - rpm) * Math.min(1, dt * 8);
+          if (gear === 1) {
+            const boostMult = nitroOn ? 1.55 : 1.0;
+            const lowEndPunch = clamp(1.35 - speed / 290, 0.45, 1.35);
+            if (throttle) speed += dt * 15.5 * lowEndPunch * car.accel * boostMult;
+            else if (speed > 0) speed = Math.max(0, speed - dt * (1.2 + speed * 0.008));
+          } else if (gear === -1) {
+            if (throttle && speed < 0) speed = Math.min(0, speed + dt * 28);
+            else if (brake) speed -= dt * 11;
+            else if (speed < 0) speed = Math.min(0, speed + dt * 1.4);
+          }
+        } else if (coldStartTimer > 1.63) {
+          rpm += (idleBase - rpm) * Math.min(1, dt * 16);
+        } else if (gear === 0 || clutchActive) {
+          rpm += (idleBase + throttle * (eng.redline * 0.68) - rpm) * Math.min(1, dt * 4.5);
+        } else if (gear === -1) {
+          rpm += (clamp(Math.max(idleBase, 900) + Math.abs(speed) * 170, 800, 5000) - rpm) * Math.min(1, dt * 3.5);
+          if (isAuto && throttle && speed < 0) speed = Math.min(0, speed + dt * 28);
+          else if (isAuto ? brake : throttle) speed -= dt * (5 + rpm / 900) * 0.78;
+          else if (speed < 0) speed = Math.min(0, speed + dt * (0.6 + Math.abs(speed) * 0.008));
+          else if (speed > 0) speed = Math.max(0, speed - dt * (0.6 + speed * 0.008));
+        } else {
+          const target = clamp(idleBase + (Math.max(0, speed) / topForGear) * (eng.redline - idleBase), idleBase, eng.redline + 120);
+          rpm += (target - rpm) * Math.min(1, dt * 4.2);
+
+          if (rpm > eng.redline - 120 && throttle && !nitroOn) {
+            limiterTick += dt;
+            if (limiterTick > 0.065) {
+              limiterTick = 0;
+              rpm -= 260;
+              tone(95 * eng.pitch, 68 * eng.pitch, 0.04, 0.065, 'sawtooth');
+            }
+          } else {
+            const peakTorqueRpm = eng.redline * 0.62;
+            const torque = clamp(1 - Math.abs(rpm - peakTorqueRpm) / (eng.redline * 0.68), 0.25, 1);
+            const boostMult = nitroOn ? 1.82 : 1.0;
+            if (throttle) speed += dt * (6.0 + torque * 8.4) * ratios[gear] * car.accel * eng.power * boostMult;
+            else if (speed > 0) speed = Math.max(0, speed - dt * (0.55 + speed * 0.006));
+            else if (speed < 0) speed = Math.min(0, speed + dt * (0.55 + Math.abs(speed) * 0.006));
+          }
+
+          if (!isAuto && !autoClutch && !clutchActive && coldStartTimer <= 0 && rpm < 1050 && speed < 6 && !throttle) {
+            stall += dt;
+            if (stall > 1.8) {
+              state = 'stalled';
+              engineOn = false;
+              rpm = 0;
+              message('ENGINE STALLED. HOLD SHIFT + PRESS E TO RESTART, THEN SELECT 1.');
+            }
+          } else {
+            stall = 0;
+          }
+        }
+      } else {
+        rpm += (0 - rpm) * Math.min(1, dt * 4);
+        speed *= Math.pow(0.985, dt * 60);
+      }
+
+      if (offRoad && Math.abs(speed) > 15 && !ghostMode) {
+        speed *= Math.pow(0.988, dt * 60);
+        if (hapticCd <= 0) { haptic(12); hapticCd = 0.22; }
+      }
+
+      if (brake && !(isAuto && gear === -1)) {
+        const brkPow = weather === 'rain' ? car.brake + 0.04 : car.brake;
+        speed *= Math.pow(brkPow, dt * 60);
+        if (Math.abs(speed) < 0.35) speed = 0;
+      }
+      if (!throttle && !brake && gear === 0) speed *= Math.pow(0.994, dt * 60);
+
+      speed = clamp(speed, -30, topSpeedForGear(5) + 55);
+
+      const travel = (speed * dt) / 3.6;
+      distance = Math.max(0, distance + travel);
+      scroll += travel;
+
+      if (travel > 0) {
+        spawn += travel;
+        pickupSpawn += travel;
+        const spawnInterval = clamp(46 - speed * 0.065, 25, 46);
+        if (spawn > spawnInterval) { spawn = 0; spawnObs(); }
+        if (pickupSpawn > 135) { pickupSpawn = 0; spawnPickup(); }
+      }
+
+      obs.forEach(o => {
+        const relSpeed = speed - (o.vel || 0);
+        o.dist -= relSpeed * dt * 0.72;
+      });
+      while (obs.length && (obs[0].dist < -28 || obs[0].dist > 175)) obs.shift();
+
+      for (let i = obs.length - 1; i >= 0; i--) {
+        const o = obs[i];
+        const hitWidth = (o.kind === 'barrier' || o.kind === 'policeBar') ? 0.36 : o.pickup ? 0.38 : 0.27;
+        const colliding = o.dist < 2.3 && o.dist > -2.3 && Math.abs(o.lane - lateral) < hitWidth;
+
+        if (colliding) {
+          if (o.pickup) {
+            if (o.kind === 'fuel') {
+              fuel = Math.min(100, fuel + 38);
+              tone(480, 760, 0.14, 0.1, 'triangle');
+              haptic([15, 25, 15]);
+              message(eng.isEV ? '⚡ SUPERCHARGE COLLECTED! (+38% BATTERY)' : '⛽ FUEL COLLECTED! (+38% FUEL)');
+            } else {
+              starBonus += 250 * scoreMult;
+              scoreMult = Math.min(5, scoreMult + 1);
+              nitro = Math.min(100, nitro + 22);
+              tone(620, 1080, 0.16, 0.1, 'sine');
+              haptic([15, 25, 15]);
+              message(`★ STAR BONUS! (+${250 * (scoreMult - 1)} PTS, +22% NOS)`);
+            }
+            obs.splice(i, 1);
+            continue;
+          }
+
+          if (ghostMode) {
+            if (!o.phased) {
+              o.phased = true;
+              tone(740, 1240, 0.12, 0.07, 'sine');
+              message('GHOST PHASED THROUGH TRAFFIC!');
+            }
+          } else {
+            crash('COLLISION');
+            break;
+          }
+        }
+
+        if (!o.pickup && !o.passed && !o.phased && o.dist <= -2.3 && speed > 45) {
+          o.passed = true;
+          if (Math.abs(o.lane - lateral) < hitWidth + 0.38) {
+            nearMisses++;
+            nitro = Math.min(100, nitro + 22);
+            tone(520, 780, 0.11, 0.08, 'triangle');
+            haptic([15, 30, 15]);
+            message(`CLOSE PASS! +22% NOS (${nearMisses}× NEAR MISS)`);
+          }
+        }
+      }
+
+      shake = (speed > 140 || nitroOn || (offRoad && !ghostMode && Math.abs(speed) > 25)) && Math.random() < 0.5
+        ? (Math.random() < 0.5 ? 1 : -1)
+        : 0;
+    } else if (state === 'stalled') {
+      speed *= Math.pow(0.96, dt * 60);
+      rpm += (0 - rpm) * Math.min(1, dt * 6);
+      if (keys.has('e') && (isClutchDown() || autoClutch || transmission === 'auto')) {
+        engineOn = true;
+        state = 'driving';
+        coldStartTimer = 2.15;
+        stall = 0;
+        playColdStart();
+        message('ENGINE RESTARTED — COLD START FLARE. SELECT FIRST GEAR.');
+      }
+    }
+
+    sound();
+    updateCluster(dt);
+    render();
+    hud();
+    requestAnimationFrame(frame);
+  }
+
+  /* --- Controls, Tilt-to-Steer & Toggles --- */
+  function pause() {
+    if (state === 'driving') {
+      state = 'paused';
+      keys.clear();
+      nitroOn = false;
+      overlayShow('PAUSED', 'Your run is waiting. Resume when ready.', 'RESUME DRIVE', false);
+      $('state').textContent = 'PAUSED';
+    } else if (state === 'paused') {
+      state = 'driving';
+      overlay.classList.add('hidden');
+      $('state').textContent = `${car.name} · ${eng.short}`;
+    }
+  }
+
+  function mute() {
+    muted = !muted;
+    if (master) master.gain.value = muted ? 0 : 0.34;
+    $('muteButton').textContent = 'SOUND: ' + (muted ? 'OFF' : 'ON');
+  }
+
+  function toggleNight() {
+    nightMode = !nightMode;
+    document.body.classList.toggle('night', nightMode);
+    $('nightButton').textContent = 'MODE: ' + (nightMode ? 'NIGHT' : 'DAY');
+    updateEnvLabel();
+  }
+
+  function toggleAutoClutch() {
+    if (transmission === 'auto' || eng.isEV) return;
+    autoClutch = !autoClutch;
+    $('clutchAssistBtn').textContent = 'AUTO-CLUTCH: ' + (autoClutch ? 'ON' : 'OFF');
+    message(autoClutch ? 'AUTO-CLUTCH ON — SHIFT FREELY.' : 'MANUAL CLUTCH ON — HOLD SHIFT/CLUTCH.');
+  }
+
+  function onOrientation(e) {
+    if (!tiltEnabled) return;
+    const isLandscape = window.innerWidth > window.innerHeight;
+    const raw = isLandscape ? (e.beta || 0) : (e.gamma || 0);
+    tiltSteer = Math.abs(raw) < 4 ? 0 : clamp(raw / 26, -1, 1);
+  }
+
+  async function toggleTilt() {
+    audioInit();
+    if (!tiltEnabled) {
+      if (typeof DeviceOrientationEvent === 'undefined') {
+        message('TILT-TO-STEER NOT SUPPORTED ON THIS DEVICE.');
+        return;
+      }
+      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+        try {
+          const perm = await DeviceOrientationEvent.requestPermission();
+          if (perm !== 'granted') { message('MOTION PERMISSION DENIED.'); return; }
+        } catch {
+          message('MOTION PERMISSION REQUIRED FOR TILT STEERING.');
+          return;
+        }
+      }
+      tiltEnabled = true;
+      window.addEventListener('deviceorientation', onOrientation);
+      $('tiltBtn').textContent = 'TILT: ON';
+      $('tiltBtn').classList.add('tilt-on');
+      message('TILT-TO-STEER ENABLED — TILT YOUR PHONE LEFT/RIGHT TO STEER!');
+    } else {
+      tiltEnabled = false;
+      tiltSteer = 0;
+      window.removeEventListener('deviceorientation', onOrientation);
+      $('tiltBtn').textContent = 'TILT: OFF';
+      $('tiltBtn').classList.remove('tilt-on');
+      message('TILT-TO-STEER DISABLED.');
+    }
+  }
+
+  function promptCheat() {
+    audioInit();
+    const code = window.prompt('Enter cheat code (hint: type "run" for Ghost Mode):', '');
+    if (code === null) return;
+    if (code.trim().toLowerCase() === 'run') toggleGhost();
+    else {
+      message('UNKNOWN CHEAT CODE.');
+      tone(180, 130, 0.1, 0.08, 'sawtooth');
+    }
+  }
+
+  function down(e) {
+    const k = e.key.toLowerCase();
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+    audioInit();
+    keys.add(k);
+
+    if (/^[a-z]$/.test(k) && !e.repeat) {
+      cheatBuf = (cheatBuf + k).slice(-6);
+      cheatTimer = 2.0;
+      if (cheatBuf.endsWith('run')) {
+        cheatBuf = '';
+        toggleGhost();
+        return;
+      }
+    }
+
+    if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) {
+      if (!clutch) playClutchSound(true);
+      clutch = true;
+    }
+    if (k === 'p' && !e.repeat) pause();
+    if (k === 'm' && !e.repeat) mute();
+    if (k === 'l' && !e.repeat) toggleNight();
+    if (k === 'g' && !e.repeat) cycleWeather();
+    if (k === 'c' && !e.repeat) toggleAutoClutch();
+    if (k === 't' && !e.repeat && !eng.isEV) setTransmission(transmission === 'manual' ? 'auto' : 'manual');
+    if (k === 'e' && !e.repeat) {
+      if (state === 'ready') start();
+      else if (state === 'stalled' && (isClutchDown() || autoClutch || transmission === 'auto')) {
+        engineOn = true; state = 'driving'; coldStartTimer = 2.15; stall = 0;
+        playColdStart();
+        message('ENGINE RESTARTED. SELECT FIRST GEAR.');
+      }
+    }
+    if (k === 'enter' && !e.repeat && (state === 'crashed' || state === 'ready')) {
+      if (state === 'crashed') reset();
+      start();
+    }
+    if (!e.repeat) {
+      if (k === 'n') setGear(0);
+      if (k === 'r') setGear(-1);
+      const m = e.code.match(/^(?:Digit|Numpad)([1-5])$/);
+      if (m) setGear(+m[1]);
+    }
+  }
+
+  function up(e) {
+    keys.delete(e.key.toLowerCase());
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      if (clutch) playClutchSound(false);
+      clutch = false;
+    }
+  }
+
+  window.addEventListener('keydown', down);
+  window.addEventListener('keyup', up);
+  window.addEventListener('blur', () => { keys.clear(); clutch = false; });
+
+  $('mainButton').onclick = () => {
+    audioInit();
+    if (state === 'paused') {
+      state = 'driving';
+      overlay.classList.add('hidden');
+      $('state').textContent = `${car.name} · ${eng.short}`;
+    } else if (state === 'crashed') {
+      reset();
+      start();
+    } else {
+      start();
+    }
+  };
+
+  document.querySelectorAll('#carPick button').forEach(b => {
+    b.onclick = () => { audioInit(); selectCar(b.dataset.car); };
+  });
+  document.querySelectorAll('#enginePick button').forEach(b => {
+    b.onclick = () => { audioInit(); selectEngine(b.dataset.eng); };
+  });
+
+  $('pickManual').onclick = () => { audioInit(); setTransmission('manual'); };
+  $('pickAuto').onclick = () => { audioInit(); setTransmission('auto'); };
+  $('transBtn').onclick = () => { audioInit(); setTransmission(transmission === 'manual' ? 'auto' : 'manual'); };
+  $('weatherBtn').onclick = () => { audioInit(); cycleWeather(); };
+  $('tiltBtn').onclick = toggleTilt;
+  $('cheatBtn').onclick = promptCheat;
+  $('pauseButton').onclick = pause;
+  $('muteButton').onclick = mute;
+  $('nightButton').onclick = toggleNight;
+  $('clutchAssistBtn').onclick = toggleAutoClutch;
+  $('restartButton').onclick = () => { reset(); };
+
+  document.querySelectorAll('.gear-btn').forEach(b => {
+    b.onclick = () => { audioInit(); setGear(+b.dataset.gear); };
+  });
+  document.querySelectorAll('.gate-hit').forEach(gEl => {
+    gEl.onclick = () => { audioInit(); setGear(Number(gEl.dataset.g)); };
+  });
+
+  $('touchClutch').onpointerdown = e => {
+    e.preventDefault();
+    audioInit();
+    clutchLatched = !clutchLatched;
+    playClutchSound(clutchLatched);
+    $('touchClutch').classList.toggle('active', clutchLatched);
+    haptic(12);
+  };
+  $('touchGearUp').onpointerdown = e => {
+    e.preventDefault();
+    audioInit();
+    if (gear < (eng.isEV ? 1 : 5)) setGear(gear + 1);
+  };
+  $('touchGearDown').onpointerdown = e => {
+    e.preventDefault();
+    audioInit();
+    if (gear > -1) setGear(gear - 1);
+  };
+
+  document.querySelectorAll('[data-hold]').forEach(b => {
+    const k = b.dataset.hold;
+    b.onpointerdown = e => {
+      e.preventDefault();
+      audioInit();
+      keys.add(k);
+      b.classList.add('active');
+      b.setPointerCapture(e.pointerId);
+    };
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => {
+      b.addEventListener(ev, () => {
+        keys.delete(k);
+        b.classList.remove('active');
+      });
+    });
+  });
+
+  selectCar('super');
+  setTransmission('manual', true);
+  updateEnvLabel();
+  reset();
+  render();
+  hud();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
